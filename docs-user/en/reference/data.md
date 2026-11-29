@@ -22,6 +22,8 @@ Contents:
 | `window-state.json` | Window position and size |
 | `extensions/` | Built-in bridge extension |
 
+If PiS cannot read or parse `settings.json`, it uses defaults and reports the problem in Diagnostics. Before the next save, it renames the original file to `settings.json.corrupt-<timestamp>`.
+
 PiS also stores these values in WebView local storage:
 
 - The draft for each session.

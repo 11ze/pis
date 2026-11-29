@@ -130,6 +130,7 @@ PIS_WORKSPACE=/path/to/project go test ./internal/sessions -run TestListRealWork
 - 更改面板：diff、复制 patch、还原、文件预览。
 - pi 配置标签：显示当前默认值、提供商、技能、扩展、包、MCP 和 pi 文件路径。编辑直接写入 pi 的文件；已保存密钥保持隐藏。启动对话框仍会确认变化后的配置。
 - 对话：行内删除单个对话，多选批量删除；两者都把文件移到废纸篓。
+- 输入框：不输入提示词，直接发送文本文件，并在会话记录中看到文件块。
 - MCP：添加、启用、删除、重载会话。
 - 工作树：创建、打开、移除、脏工作树二次确认。
 - 扩展对话框、状态和 widget。
@@ -226,6 +227,15 @@ bun run dev:web
 - 冷启动或热缓存。
 - 测量命令。
 - 结果。
+
+## 0.0.13 检查
+
+- `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 28、前端和文档构建）。
+- `go test -race ./internal/settings/ ./internal/agent/`：通过。
+- `TestUpdateBacksUpCorruptFile` 验证新设置写入前，原始字节保存在 `settings.json.corrupt-*`。
+- `TestCloseAndShutdownBeforeProcessStarts` 验证 Close 和 Shutdown 会忽略尚未发布进程的会话。
+- 仅附件发送已在浏览器预览和真实桌面应用中检查：附加 `notes.txt`，不输入提示词，发送后看到 `<file>` 消息和 pi 回复。
+- 发布：发布后见 0.0.13 发布记录。
 
 ## 0.0.12 检查
 

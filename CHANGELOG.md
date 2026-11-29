@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.13 (2026-11-29)
+
+- Keep a corrupt `settings.json` as `settings.json.corrupt-<timestamp>` before the next save writes defaults.
+- Send a message that contains only a text attachment, with no prompt text.
+- Make Close and Shutdown safe while a pi process is still starting; Start closes the new process if the session was removed.
+- Add regression tests for the settings backup, attachment-only send, and start/close lifecycle.
+
 ## 0.0.12 (2026-11-27)
 
 - Show projects and their chats as an expandable sidebar tree. Search filters project names, paths, and chat titles; bulk select moved to the Projects header.

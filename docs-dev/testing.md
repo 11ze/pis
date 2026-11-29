@@ -130,6 +130,7 @@ Use real pi and a real project. Check:
 - Changes panel: diff, copy patch, revert, file preview.
 - Pi configuration tab: current defaults, providers, skills, extensions, packages, MCP, and pi file paths. Edits write pi's files; stored keys stay hidden. The launch dialog still confirms a changed configuration.
 - Chats: single delete from the row and multi-select bulk delete; both move files to Trash.
+- Composer: send a text file with no prompt text and receive the file block in the transcript.
 - MCP: add, enable, remove, reload session.
 - Worktrees: create, open, remove, dirty worktree second confirmation.
 - Extension dialogs, statuses, and widgets.
@@ -226,6 +227,15 @@ The budget is not an automated test. When you measure, record:
 - Cold or warm cache.
 - Command.
 - Result.
+
+## 0.0.13 checks
+
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 28, frontend and docs builds).
+- `go test -race ./internal/settings/ ./internal/agent/`: pass.
+- `TestUpdateBacksUpCorruptFile` verifies the original bytes survive as `settings.json.corrupt-*` before the new settings are written.
+- `TestCloseAndShutdownBeforeProcessStarts` verifies Close and Shutdown ignore a session whose process is not published yet.
+- Attachment-only send was checked in the browser preview and in the real desktop app: attach `notes.txt`, leave the prompt empty, send, and see the `<file>` message plus a pi reply.
+- Release: see the 0.0.13 release record when published.
 
 ## 0.0.12 checks
 

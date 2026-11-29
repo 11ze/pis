@@ -16,9 +16,11 @@
 
 manager 把 app id 映射到进程。进程持有 stdin、stdout、stderr、等待中的调用和 stderr 尾部。
 
+`Start` 在 manager 锁内发布进程。如果 `Close` 或 `Shutdown` 在进程启动期间删除了会话，`Start` 会关闭新进程并返回 `ErrNoSession`。`Close` 和 `Shutdown` 忽略还没有进程的会话。
+
 `onExit` 从 map 删除会话，并发送 `status: exited` 事件。所有等待中的调用收到 `pi exited`。
 
-测试：`internal/agent/manager_integration_test.go`（可选真实 pi）、`internal/agent/coalesce_test.go`、`internal/agent/process_test.go`。
+测试：`internal/agent/manager_integration_test.go`（可选真实 pi）、`internal/agent/manager_test.go`、`internal/agent/coalesce_test.go`、`internal/agent/process_test.go`。
 
 ## 对话树与删除
 
@@ -98,6 +100,7 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - `@` 搜索调用 `Files.Search`。Go 服务缓存文件列表，并按 basename 和路径评分排序。
 - `/` 列出 `get_commands` 返回的命令。
 - 图片最大 10 MB，文本文件最大 512 KB，作为附件。
+- 只有文本附件而没有提示词时，消息包含 `<file>` 块并正常发送。
 - 发送键来自 `settings.sendOnEnter`。
 - 会话正在流式输出时，新 prompt 使用 `streamingBehavior: "steer"`。
 - 点击上下文百分比打开面板，显示精确的已用/总 token 数，以及按系统提示词、工具、技能、项目上下文和消息估算的拆分、可用空间和「压缩上下文」操作。`sessions.Read` 从系统消息补丁和最近的压缩快照重建当前系统提示词；分类值使用 pi 的字符估算，并标注为估算。
@@ -206,6 +209,7 @@ pi 发送 `extension_ui_request` 记录。Go 把它们作为 `extension-ui` 事�
 `internal/settings` 保存带版本的 JSON 文件。
 
 - `merge` 填充缺失值，并迁移旧文件。
+- 加载失败时返回默认值并报告。下次 `Update` 写入前，把无法读取的文件保留为 `settings.json.corrupt-<timestamp>`。
 - 版本 2 增加 `sendOnEnter`；版本 1 文件保持 Enter 发送。
 - `SetPreferences` 校验范围和语言值。
 - `App.tsx` 在绘制前应用 `--code-font-size` 和 `--ui-scale`。

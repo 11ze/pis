@@ -22,6 +22,8 @@ Windows 和 Linux 的路径不同。打开「设置 > 诊断」，查看实际�
 | `window-state.json` | 窗口位置和大小 |
 | `extensions/` | 内置 bridge 扩展 |
 
+PiS 无法读取或解析 `settings.json` 时，使用默认值，并在「诊断」中报告。下次保存前，它会把原文件重命名为 `settings.json.corrupt-<timestamp>`。
+
 PiS 还会在 WebView 本地存储中保存：
 
 - 每个会话的草稿。

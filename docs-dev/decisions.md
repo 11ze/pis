@@ -251,9 +251,7 @@ permission policy, window layout. Session history belongs to pi.
 atomic writes and a file lock. Cache session index metadata keyed by file
 mtime/size. No database dependency in v1.
 
-**Consequences.** Easy to inspect and back up; no migration framework needed.
-Rewriting the whole file is fine at this size. A corrupt file falls back to
-defaults and is reported, never silently overwritten.
+**Consequences.** Easy to inspect and back up; no migration framework needed. Rewriting the whole file is fine at this size. A corrupt file falls back to defaults and is reported. The next save renames it to `settings.json.corrupt-<timestamp>` before writing, so the original bytes survive.
 
 **Alternatives.** SQLite (extra dependency for little gain); pi's settings
 (mixing app and agent config).

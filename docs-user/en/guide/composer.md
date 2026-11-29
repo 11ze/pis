@@ -87,7 +87,7 @@ Limits:
 | Text | 512 KB per file |
 | Binary | Not supported |
 
-Images are sent as image attachments for the message. Text is appended to the message inside a `<file>` tag.
+Images are sent as image attachments for the message. Text is appended to the message inside a `<file>` tag. A message can contain only a file attachment; you do not need to type prompt text.
 
 Attachments appear above the composer. Click the delete button on an attachment to remove it.
 

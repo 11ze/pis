@@ -16,9 +16,11 @@ This page maps each user feature to its code path, data source, and tests. Read 
 
 The manager maps the app id to the process. The process owns stdin, stdout, stderr, pending calls, and the stderr tail.
 
+`Start` publishes the process under the manager lock. If `Close` or `Shutdown` removed the session while the process was starting, `Start` closes the new process and returns `ErrNoSession`. `Close` and `Shutdown` ignore sessions that do not have a process yet.
+
 `onExit` removes the session from the map and emits a `status: exited` event. Every pending call receives `pi exited`.
 
-Tests: `internal/agent/manager_integration_test.go` (opt-in real pi), `internal/agent/coalesce_test.go`, `internal/agent/process_test.go`.
+Tests: `internal/agent/manager_integration_test.go` (opt-in real pi), `internal/agent/manager_test.go`, `internal/agent/coalesce_test.go`, `internal/agent/process_test.go`.
 
 ## Chat tree and deletion
 
@@ -101,6 +103,7 @@ Native selects and checkboxes are not used. `Checkbox` wraps Base UI Checkbox an
 - `@` search calls `Files.Search`. The Go service caches the file list and ranks paths by basename and path score.
 - `/` lists commands from `get_commands`.
 - Images up to 10 MB and text files up to 512 KB become attachments.
+- A text-only attachment sends a message with a `<file>` block and no prompt text.
 - The send key comes from `settings.sendOnEnter`.
 - While a session streams, a new prompt uses `streamingBehavior: "steer"`.
 - Clicking the context percentage opens a panel with the exact used and total token counts, an estimated split by system prompt, tools, skills, project context, and messages, the free space, and a Compact context action. `sessions.Read` reconstructs the current system prompt from system-message patches and the latest compaction snapshot; category values use pi's character-based estimate and are labeled as estimates.
@@ -209,6 +212,7 @@ Tests: `internal/sessions/sessions_test.go`.
 `internal/settings` stores a versioned JSON file.
 
 - `merge` fills missing values and migrates old files.
+- A load error returns defaults and is reported. The next `Update` preserves the unreadable file as `settings.json.corrupt-<timestamp>` before writing.
 - Version 2 adds `sendOnEnter`; a version 1 file keeps Enter as the send key.
 - `SetPreferences` validates ranges and language values.
 - `App.tsx` applies `--code-font-size` and `--ui-scale` before paint.
