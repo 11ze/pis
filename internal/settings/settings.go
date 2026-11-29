@@ -222,11 +222,25 @@ func (s *Store) Update(fn func(*Settings) error) error {
 	if cfg.Version == 0 {
 		cfg.Version = Version
 	}
+	if s.loadErr != nil {
+		if err := preserveCorruptSettings(s.path); err != nil {
+			return err
+		}
+	}
 	if err := writeAtomic(s.path, cfg); err != nil {
 		return err
 	}
 	s.cfg = cfg
 	s.loadErr = nil
+	return nil
+}
+
+// preserveCorruptSettings keeps the unreadable file next to the new one.
+func preserveCorruptSettings(path string) error {
+	backup := fmt.Sprintf("%s.corrupt-%d", path, time.Now().UnixNano())
+	if err := os.Rename(path, backup); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("back up corrupt settings: %w", err)
+	}
 	return nil
 }
 

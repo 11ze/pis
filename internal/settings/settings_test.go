@@ -62,6 +62,46 @@ func TestUpdateRoundTripAndValidation(t *testing.T) {
 	}
 }
 
+func TestUpdateBacksUpCorruptFile(t *testing.T) {
+	dir := t.TempDir()
+	original := []byte("{")
+	path := filepath.Join(dir, "settings.json")
+	if err := os.WriteFile(path, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := Open(dir)
+	if err == nil {
+		t.Fatal("want load error")
+	}
+	if err := store.Update(func(cfg *Settings) error {
+		cfg.Theme = ThemeDark
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	backups, err := filepath.Glob(path + ".corrupt-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(backups) != 1 {
+		t.Fatalf("backups = %v, want one", backups)
+	}
+	kept, err := os.ReadFile(backups[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(kept) != string(original) {
+		t.Fatalf("backup = %q, want %q", kept, original)
+	}
+	again, err := Open(dir)
+	if err != nil {
+		t.Fatalf("updated settings did not parse: %v", err)
+	}
+	if again.Snapshot().Theme != ThemeDark {
+		t.Fatal("update did not write the new settings")
+	}
+}
+
 func TestSendOnEnterDefaultsForOldFile(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"version":1,"theme":"dark"}`), 0o600); err != nil {
