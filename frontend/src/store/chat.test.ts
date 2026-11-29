@@ -85,6 +85,26 @@ describe("chat store", () => {
     expect(session?.error).toBe("pi exited");
   });
 
+  it("sends a text attachment without prompt text", async () => {
+    mocks.startSession.mockResolvedValue(info("attach-1"));
+    await useChat.getState().startNew({ cwd: "/work", trusted: false });
+    const key = "attach-1";
+    useChat.getState().addAttachment(key, {
+      id: "a1",
+      kind: "text",
+      name: "notes.txt",
+      mimeType: "text/plain",
+      text: "notes",
+      size: 5,
+    });
+
+    await useChat.getState().send(key, "");
+
+    expect(mocks.prompt).toHaveBeenCalledTimes(1);
+    expect(mocks.prompt.mock.calls[0]![0].message).toBe('<file name="notes.txt">\nnotes\n</file>');
+    expect(useChat.getState().sessions[key]?.attachments).toHaveLength(0);
+  });
+
   it("keeps a timestamp on completed messages", async () => {
     mocks.startSession.mockResolvedValue(info("time-1"));
     await useChat.getState().startNew({ cwd: "/work", trusted: false });

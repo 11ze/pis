@@ -367,9 +367,10 @@ export const useChat = create<Store>((set, get) => ({
       .filter((a) => a.kind === "image" && a.data)
       .map((a) => ({ type: "image", data: a.data!, mimeType: a.mimeType }));
     const textFiles = (s?.attachments ?? []).filter((a) => a.kind === "text" && a.text);
-    if (!s?.appId || (!text.trim() && images.length === 0)) return;
-    const message =
-      text + textFiles.map((a) => `\n\n<file name="${a.name}">\n${a.text}\n</file>`).join("");
+    if (!s?.appId || (!text.trim() && images.length === 0 && textFiles.length === 0)) return;
+    const message = [text, ...textFiles.map((a) => `<file name="${a.name}">\n${a.text}\n</file>`)]
+      .filter(Boolean)
+      .join("\n\n");
     const previous = { draft: s.draft, attachments: s.attachments };
     set((state) => {
       const cur = state.sessions[key];
