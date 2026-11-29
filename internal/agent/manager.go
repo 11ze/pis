@@ -87,14 +87,16 @@ func (m *Manager) Executable() string {
 // Shutdown closes every session.
 func (m *Manager) Shutdown() {
 	m.mu.Lock()
-	sessions := make([]*session, 0, len(m.sessions))
+	procs := make([]*process, 0, len(m.sessions))
 	for _, s := range m.sessions {
-		sessions = append(sessions, s)
+		if s.proc != nil {
+			procs = append(procs, s.proc)
+		}
 	}
 	m.sessions = map[string]*session{}
 	m.mu.Unlock()
-	for _, s := range sessions {
-		s.proc.close()
+	for _, proc := range procs {
+		proc.close()
 	}
 	m.coalesce.Close()
 }
@@ -224,7 +226,14 @@ func (m *Manager) Start(ctx context.Context, req StartRequest) (SessionInfo, err
 		m.mu.Unlock()
 		return SessionInfo{}, err
 	}
+	m.mu.Lock()
+	if m.sessions[id] != s {
+		m.mu.Unlock()
+		proc.close()
+		return SessionInfo{}, ErrNoSession
+	}
 	s.proc = proc
+	m.mu.Unlock()
 	m.emit(Event{SessionID: id, Kind: "status", Status: "starting"})
 
 	state, err := m.fetchState(ctx, id, 20*time.Second)
@@ -235,8 +244,17 @@ func (m *Manager) Start(ctx context.Context, req StartRequest) (SessionInfo, err
 		m.mu.Unlock()
 		return SessionInfo{}, err
 	}
+	m.mu.Lock()
+	alive := m.sessions[id] == s
+	m.mu.Unlock()
+	if !alive {
+		return SessionInfo{}, ErrNoSession
+	}
 	m.applyState(id, state)
 	infoOut := m.Info(id)
+	if infoOut.ID == "" {
+		return SessionInfo{}, ErrNoSession
+	}
 	m.emit(Event{SessionID: id, Kind: "status", Status: "ready"})
 	return infoOut, nil
 }
@@ -604,9 +622,13 @@ func (m *Manager) Close(id string) {
 	m.mu.Lock()
 	s := m.sessions[id]
 	delete(m.sessions, id)
-	m.mu.Unlock()
+	var proc *process
 	if s != nil {
-		s.proc.close()
+		proc = s.proc
+	}
+	m.mu.Unlock()
+	if proc != nil {
+		proc.close()
 	}
 }
 
