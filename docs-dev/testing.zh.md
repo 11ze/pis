@@ -235,7 +235,9 @@ bun run dev:web
 - `TestUpdateBacksUpCorruptFile` 验证新设置写入前，原始字节保存在 `settings.json.corrupt-*`。
 - `TestCloseAndShutdownBeforeProcessStarts` 验证 Close 和 Shutdown 会忽略尚未发布进程的会话。
 - 仅附件发送已在浏览器预览和真实桌面应用中检查：附加 `notes.txt`，不输入提示词，发送后看到 `<file>` 消息和 pi 回复。
-- 发布：发布后见 0.0.13 发布记录。
+- Release workflow `46272401972` 通过。`v0.0.13` 草稿有 23 个资产，没有 delta 文件。arm64 DMG 为 7,287,808 字节。
+- Release `v0.0.13` 已发布为 latest。`publishedAt` 为 2026-11-29T14:28:54Z。
+- 从 0.0.12 更新：未测试。此环境没有已安装的旧版本。
 
 ## 0.0.12 检查
 

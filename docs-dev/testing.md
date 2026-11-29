@@ -235,7 +235,9 @@ The budget is not an automated test. When you measure, record:
 - `TestUpdateBacksUpCorruptFile` verifies the original bytes survive as `settings.json.corrupt-*` before the new settings are written.
 - `TestCloseAndShutdownBeforeProcessStarts` verifies Close and Shutdown ignore a session whose process is not published yet.
 - Attachment-only send was checked in the browser preview and in the real desktop app: attach `notes.txt`, leave the prompt empty, send, and see the `<file>` message plus a pi reply.
-- Release: see the 0.0.13 release record when published.
+- Release workflow `46272401972` passed. Draft `v0.0.13` had 23 assets and no delta files. The arm64 DMG is 7,287,808 bytes.
+- Release `v0.0.13` is published as latest. `publishedAt` is 2026-11-29T14:28:54Z.
+- Update from 0.0.12: skipped. No installed previous version in this environment.
 
 ## 0.0.12 checks
 
