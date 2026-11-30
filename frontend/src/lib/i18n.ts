@@ -1,6 +1,10 @@
 export type Locale = "en" | "zh";
 
 const zh: Record<string, string> = {
+  "PiS hit an error": "PiS 遇到错误",
+  "The interface stopped after an unexpected error. Reload to open it again.":
+    "界面因意外错误停止。重新加载即可再次打开。",
+  Reload: "重新加载",
   "desktop coding agent": "桌面编程助手",
   "New chat": "新对话",
   Projects: "项目",

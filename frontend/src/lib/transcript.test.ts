@@ -55,6 +55,27 @@ describe("buildTranscript", () => {
     expect(items[0]?.kind).toBe("tool");
   });
 
+  it("ignores malformed message content instead of throwing", () => {
+    const entries = [
+      {
+        id: "bad",
+        type: "message",
+        message: {
+          role: "toolResult",
+          toolCallId: "x",
+          toolName: "bash",
+          content: "not an array",
+        },
+      },
+      {
+        id: "bad-assistant",
+        type: "message",
+        message: { role: "assistant", content: null },
+      },
+    ] as unknown as Entry[];
+    expect(() => buildTranscript(entries, null)).not.toThrow();
+  });
+
   it("includes live tool blocks and compaction entries", () => {
     const entries: Entry[] = [
       { id: "cmp", type: "compaction", summary: "older work", tokensBefore: 50000 },

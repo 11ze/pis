@@ -108,22 +108,25 @@ export function messageContent(msg: AgentMessage | null): ContentBlock[] {
   if (!msg) return [];
   if (msg.role === "user" || msg.role === "custom") {
     if (typeof msg.content === "string") return [{ type: "text", text: msg.content }];
-    return msg.content as ContentBlock[];
+    return Array.isArray(msg.content) ? (msg.content as ContentBlock[]) : [];
   }
-  if (msg.role === "assistant") return msg.content;
-  if (msg.role === "toolResult") return msg.content as ContentBlock[];
+  if (msg.role === "assistant") return Array.isArray(msg.content) ? msg.content : [];
+  if (msg.role === "toolResult") return Array.isArray(msg.content) ? msg.content : [];
   return [];
 }
 
-export function contentText(content: ContentBlock[]): string {
+export function contentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
   return content
-    .filter((b): b is Extract<ContentBlock, { type: "text" }> => b.type === "text")
+    .filter((b): b is Extract<ContentBlock, { type: "text" }> => b?.type === "text")
     .map((b) => b.text)
     .join("\n");
 }
 
-export function imagesOf(content: ContentBlock[]): ImageContent[] {
-  return content.filter((b): b is ImageContent => b.type === "image");
+export function imagesOf(content: unknown): ImageContent[] {
+  if (!Array.isArray(content)) return [];
+  return content.filter((b): b is ImageContent => b?.type === "image");
 }
 
 function isToolCall(block: ContentBlock): block is Extract<ContentBlock, { type: "toolCall" }> {
@@ -146,12 +149,14 @@ function toolResultView(msg: AgentMessage): ToolResultView | null {
 }
 
 function assistantBlocks(
-  content: ContentBlock[],
+  content: unknown,
   results: Map<string, ToolResultView>,
   runs: Record<string, ToolRunView>,
 ): AssistantBlock[] {
+  if (!Array.isArray(content)) return [];
   const out: AssistantBlock[] = [];
   for (const block of content) {
+    if (!block || typeof block !== "object") continue;
     if (block.type === "text") out.push({ kind: "text", text: block.text });
     else if (block.type === "thinking")
       out.push({ kind: "thinking", text: block.thinking, redacted: block.redacted });
@@ -184,6 +189,7 @@ export function buildTranscript(
       const view = toolResultView(msg);
       if (view) results.set(view.id, view);
     } else if (msg.role === "assistant") {
+      if (!Array.isArray(msg.content)) continue;
       for (const block of msg.content) {
         if (isToolCall(block)) paired.add(block.id);
       }
