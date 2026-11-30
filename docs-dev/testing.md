@@ -236,7 +236,9 @@ The budget is not an automated test. When you measure, record:
 - `bun run test:bridge`: 6 pass, including long-form `git clean --force`.
 - Browser preview on port 17033: right panel opens, the refresh tooltip uses the shared Tooltip, and the new port serves the app.
 - Real desktop app started from `bun run dev` on port 17033 and loaded the pi configuration dialog and project tree.
-- Release: see the 0.0.15 release record when published.
+- Release workflow `46344691505` passed. Draft `v0.0.15` had 23 assets and no delta files. The arm64 DMG is 7,287,808 bytes.
+- Release `v0.0.15` is published as latest. `publishedAt` is 2026-11-30T03:10:12Z.
+- Update from 0.0.14: skipped. No installed previous version in this environment.
 
 ## 0.0.14 checks
 
