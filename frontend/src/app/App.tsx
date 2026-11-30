@@ -208,12 +208,14 @@ export function App() {
   }, [boot]);
 
   // Development-only deep link: `mygo dev` can open a real session for QA.
+  const restoredLast = useRef(false);
   useEffect(() => {
     if (!boot || !insideShell) return;
     const params = new URLSearchParams(window.location.search);
     const path = params.get("session");
     const prompt = params.get("prompt");
     if (!path && !prompt) return;
+    if (path) restoredLast.current = true;
     history.replaceState(null, "", window.location.pathname);
     if (!path) return;
     void (async () => {
@@ -361,7 +363,6 @@ export function App() {
     }
   }, []);
 
-  const restoredLast = useRef(false);
   useEffect(() => {
     if (!boot || !insideShell || restoredLast.current) return;
     const params = new URLSearchParams(window.location.search);
