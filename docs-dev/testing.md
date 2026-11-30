@@ -229,6 +229,15 @@ The budget is not an automated test. When you measure, record:
 - Command.
 - Result.
 
+## 0.0.16 checks
+
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 29, frontend and docs builds).
+- Browser preview on port 17033 with a 5,000-entry mock tree: 24–25 rows in the DOM at a time, scroll height 220,082 px, scroll to the leaf, and the current marker on the last row. Deep indentation stopped at 200 px.
+- Real desktop app started from `bun run dev` on port 17033: opened a real session and the Session tree dialog from `⌘⇧T`; rows rendered in the dialog.
+- Release workflow `46369157933` passed. Draft `v0.0.16` had 23 assets and no delta files. The arm64 DMG is 7,288,320 bytes.
+- Release `v0.0.16` is published as latest. `publishedAt` is 2026-11-30T06:57:15Z.
+- Update from 0.0.15: skipped. No installed previous version in this environment.
+
 ## 0.0.15 checks
 
 - `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 29, frontend and docs builds).
