@@ -94,6 +94,7 @@ export function App() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [deleteTargets, setDeleteTargets] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
+  const [projectDelete, setProjectDelete] = useState<Workspace | null>(null);
   const [trustInfo, setTrustInfo] = useState<TrustInfo | null>(null);
   const trustResolver = useRef<((choice: { decided: boolean; trusted: boolean }) => void) | null>(
     null,
@@ -439,23 +440,61 @@ export function App() {
     [settleTrust, trustInfo],
   );
 
-  const handleNewChat = useCallback(async () => {
-    if (!boot?.pi.compatible) {
-      toast.error(t("pi is not ready"), {
-        description: boot?.pi.error ?? t("Open Settings to locate a supported pi."),
-      });
-      return;
-    }
-    if (!selected) {
-      await handleOpenProject();
-      return;
-    }
-    const choice = await ensureTrust(selected);
-    if (!choice.decided) return;
-    setDraft("");
-    await useChat.getState().startNew({ cwd: selected.path, trusted: choice.trusted });
-    void refreshProjectSessions();
-  }, [boot, selected, ensureTrust, refreshProjectSessions]);
+  const piReady = useCallback(() => {
+    if (boot?.pi.compatible) return true;
+    toast.error(t("pi is not ready"), {
+      description: boot?.pi.error ?? t("Open Settings to locate a supported pi."),
+    });
+    return false;
+  }, [boot?.pi.compatible, boot?.pi.error]);
+
+  const startChat = useCallback(
+    async (ws: Workspace) => {
+      const choice = await ensureTrust(ws);
+      if (!choice.decided) return;
+      setSelected(ws);
+      setDraft("");
+      await useChat.getState().startNew({ cwd: ws.path, trusted: choice.trusted });
+      void refreshProjectSessions();
+    },
+    [ensureTrust, refreshProjectSessions],
+  );
+
+  const handleNewChatIn = useCallback(
+    async (ws: Workspace) => {
+      if (!piReady()) return;
+      await startChat(ws);
+    },
+    [piReady, startChat],
+  );
+
+  const handleRemoveProject = useCallback(
+    async (ws: Workspace) => {
+      try {
+        const live = Object.values(useChat.getState().sessions).filter(
+          (session) => session.cwd === ws.path,
+        );
+        await Promise.all(live.map((session) => useChat.getState().close(session.key)));
+        try {
+          const last = localStorage.getItem("pis:last-session");
+          if (last) {
+            const summary = await api.summarySession(last);
+            if (summary.path && summary.cwd === ws.path)
+              localStorage.removeItem("pis:last-session");
+          }
+        } catch {
+          // The restore path drops sessions it cannot read.
+        }
+        await api.removeRecent(ws.path);
+        setSelected((current) => (current?.path === ws.path ? null : current));
+        await load();
+        toast.success(t("Removed {name}", { name: ws.name }));
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [load],
+  );
 
   const handleOpenProject = useCallback(async () => {
     try {
@@ -468,6 +507,15 @@ export function App() {
       toast.error(err instanceof Error ? err.message : String(err));
     }
   }, [load, selectWorkspace]);
+
+  const handleNewChat = useCallback(async () => {
+    if (!piReady()) return;
+    if (!selected) {
+      await handleOpenProject();
+      return;
+    }
+    await startChat(selected);
+  }, [handleOpenProject, piReady, selected, startChat]);
 
   const handleOpenPath = useCallback(
     async (path: string) => {
@@ -510,12 +558,7 @@ export function App() {
   const submit = useCallback(async () => {
     const text = active ? active.draft : draft;
     if (!text.trim() && !active?.attachments.length) return;
-    if (!boot?.pi.compatible) {
-      toast.error(t("pi is not ready"), {
-        description: boot?.pi.error ?? t("Open Settings to locate a supported pi."),
-      });
-      return;
-    }
+    if (!piReady()) return;
     if (!selected) {
       toast.error(t("Open a project first"));
       return;
@@ -1022,13 +1065,17 @@ export function App() {
                 closeNarrowSidebar();
                 selectWorkspace(ws);
               }}
-              onNewChat={() => {
+              onNewChat={(ws) => {
                 closeNarrowSidebar();
-                void handleNewChat();
+                void handleNewChatIn(ws);
               }}
               onOpenProject={() => {
                 closeNarrowSidebar();
                 void handleOpenProject();
+              }}
+              onRemoveProject={(ws) => {
+                closeNarrowSidebar();
+                setProjectDelete(ws);
               }}
               onSettings={() => {
                 closeNarrowSidebar();
@@ -1383,6 +1430,24 @@ export function App() {
             setDeleteTargets([]);
             void refreshProjectSessions();
           }
+        }}
+      />
+      <ConfirmDialog
+        open={projectDelete !== null}
+        onOpenChange={(next) => {
+          if (!next) setProjectDelete(null);
+        }}
+        title={t("Remove this project?")}
+        message={t(
+          "{name} disappears from the sidebar and its open chats close. Files on disk stay untouched.",
+          { name: projectDelete?.name ?? "" },
+        )}
+        confirmLabel={t("Remove project")}
+        danger
+        onConfirm={async () => {
+          const target = projectDelete;
+          setProjectDelete(null);
+          if (target) await handleRemoveProject(target);
         }}
       />
       <SessionTreeDialog

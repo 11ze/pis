@@ -213,7 +213,7 @@ export function RightPanel({
         <DiffDialog
           open
           onOpenChange={(open) => !open && setDiffPath(null)}
-          workspace={workspace.path}
+          workspace={status?.root || workspace.path}
           path={diffPath}
         />
       ) : null}

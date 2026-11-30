@@ -968,6 +968,10 @@ function reduceEvent(cur: ChatSession, event: PiEvent): ChatSession {
         retry: undefined,
         error: event.success ? undefined : (event.finalError ?? cur.error),
       };
+    case "model_select":
+      return event.model ? { ...cur, model: event.model } : cur;
+    case "error":
+      return { ...cur, error: event.error || cur.error };
     case "extension_error":
       return {
         ...cur,

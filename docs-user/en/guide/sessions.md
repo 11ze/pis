@@ -8,7 +8,7 @@ One project can have many sessions. Each open session has its own pi process and
 
 Use one of these methods:
 
-1. Click New chat in the sidebar.
+1. Hover a project in the sidebar and click New chat.
 2. Press `⌘N` (`Ctrl+N` on Windows and Linux).
 3. Select File > New chat from the menu.
 
@@ -127,10 +127,11 @@ You can also select Delete session… from the session actions menu.
 
 Several sessions:
 
-1. Click Select chats in the Projects header.
-2. Check the sessions to delete.
-3. Click Delete.
-4. Confirm the deletion.
+1. Move the mouse over the project in the sidebar.
+2. Click the Select chats button.
+3. Check the sessions to delete.
+4. Click Delete.
+5. Confirm the deletion.
 
 PiS closes open sessions, then moves the session files to the system Trash.
 Your project files are untouched. You can restore the files from the system

@@ -2,6 +2,22 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.17 (2026-11-30)
+
+- Drop the sidebar New chat button above Projects; starting a chat moved into each project's hover actions.
+- Move project actions into the project row: hover or keyboard focus shows New chat, Select chats, and Remove project. The buttons are keyboard reachable.
+- Removing a project asks for confirmation, closes that project's open chats, and forgets the project in settings only. Files on disk stay untouched.
+- Remove a sidebar entry even after its folder is gone; path normalization now resolves symlinks through the parent directory.
+- Keep a chat's hover highlight and its delete button in the same card.
+- Align the sidebar search field, the Projects label, and the project rows on the same edges.
+- Show the full project name in the top bar, up to 60% of the width, truncating only beyond that.
+- Match the Add buttons for skills, extensions, and packages to the height of their inputs.
+- Limit bulk selection to the chats of the chosen project.
+- Show the changes panel diff and Revert correctly when the project is a subdirectory of the Git repository.
+- Bound a palette session search to 32 MB across all sessions, not 2 MB per session.
+- Read a session's rename that sits past the 4 MB title-scan limit.
+- Show pi `error` events and model changes that did not come from PiS in the transcript and model chip.
+
 ## 0.0.16 (2026-11-30)
 
 - Virtualize the session tree so a long session renders only the rows near the viewport.

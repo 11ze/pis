@@ -41,6 +41,7 @@ export function Sidebar({
   onSelect,
   onNewChat,
   onOpenProject,
+  onRemoveProject,
   onSettings,
   projectSessions,
   openSessions,
@@ -53,8 +54,9 @@ export function Sidebar({
   boot: Bootstrap;
   selected: Workspace | null;
   onSelect: (workspace: Workspace) => void;
-  onNewChat: () => void;
+  onNewChat: (workspace: Workspace) => void;
   onOpenProject: () => void;
+  onRemoveProject: (workspace: Workspace) => void;
   onSettings: () => void;
   projectSessions: Record<string, Summary[]>;
   openSessions: ChatSession[];
@@ -64,7 +66,7 @@ export function Sidebar({
   onDeleteSession: (path: string) => void;
   onDeleteSessions: (paths: string[]) => void;
 }) {
-  const [selecting, setSelecting] = useState(false);
+  const [selecting, setSelecting] = useState<string | null>(null);
   const [selectedChats, setSelectedChats] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -157,7 +159,6 @@ export function Sidebar({
     () => nodes.flatMap((node) => node.chats.map((chat) => chat.path)).filter(Boolean),
     [nodes],
   );
-  const hasChats = allPaths.length > 0;
   const openCwds = useMemo(
     () =>
       openSessions
@@ -168,7 +169,7 @@ export function Sidebar({
   );
 
   useEffect(() => {
-    setSelecting(false);
+    setSelecting(null);
     setSelectedChats(new Set());
   }, [selected?.path]);
   useEffect(() => {
@@ -214,22 +215,11 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="no-drag px-3">
-        <button
-          type="button"
-          onClick={onNewChat}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border-strong/70 bg-surface text-label font-medium transition-colors hover:bg-surface-2"
-        >
-          <Plus size={15} strokeWidth={2.2} />
-          {t("New chat")}
-        </button>
-      </div>
-
-      <div className="no-drag mt-4 min-h-0 flex-1 overflow-y-auto scroll-thin px-2 pb-3">
-        <div className="relative px-2 pb-2">
+      <div className="no-drag mt-3 min-h-0 flex-1 overflow-y-auto scroll-thin px-2 pb-3">
+        <div className="relative pb-2">
           <Search
             size={13}
-            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint"
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
           />
           <input
             value={query}
@@ -243,14 +233,14 @@ export function Sidebar({
               type="button"
               onClick={() => setQuery("")}
               aria-label={t("Clear search")}
-              className="absolute right-3 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-faint hover:bg-surface-2 hover:text-fg"
+              className="absolute right-2 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-faint hover:bg-surface-2 hover:text-fg"
             >
               <X size={11} />
             </button>
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between px-2 pb-1.5">
+        <div className="flex items-center justify-between pb-1.5">
           <SectionLabel>{t("Projects")}</SectionLabel>
           <div className="flex items-center gap-0.5">
             {selecting ? (
@@ -258,7 +248,7 @@ export function Sidebar({
                 <Tooltip>
                   <TooltipTrigger
                     onClick={() => {
-                      setSelecting(false);
+                      setSelecting(null);
                       setSelectedChats(new Set());
                     }}
                     className="flex size-6 items-center justify-center rounded-md text-faint hover:bg-surface-2 hover:text-subtle"
@@ -281,33 +271,16 @@ export function Sidebar({
                 </button>
               </>
             ) : (
-              <>
-                <Tooltip>
-                  <TooltipTrigger
-                    onClick={onOpenProject}
-                    className="rounded p-1 text-faint transition-colors hover:bg-surface-2 hover:text-subtle"
-                    aria-label={t("Open a project folder")}
-                  >
-                    <Plus size={13} />
-                  </TooltipTrigger>
-                  <TooltipContent>{t("Open a project folder")}</TooltipContent>
-                </Tooltip>
-                {hasChats ? (
-                  <Tooltip>
-                    <TooltipTrigger
-                      onClick={() => {
-                        setSelectedChats(new Set());
-                        setSelecting(true);
-                      }}
-                      className="flex size-6 items-center justify-center rounded-md text-faint hover:bg-surface-2 hover:text-subtle"
-                      aria-label={t("Select chats")}
-                    >
-                      <ListChecks size={12} />
-                    </TooltipTrigger>
-                    <TooltipContent>{t("Select chats")}</TooltipContent>
-                  </Tooltip>
-                ) : null}
-              </>
+              <Tooltip>
+                <TooltipTrigger
+                  onClick={onOpenProject}
+                  className="flex size-6 items-center justify-center rounded-md text-faint transition-colors hover:bg-surface-2 hover:text-subtle"
+                  aria-label={t("Open a project folder")}
+                >
+                  <Plus size={13} />
+                </TooltipTrigger>
+                <TooltipContent>{t("Open a project folder")}</TooltipContent>
+              </Tooltip>
             )}
           </div>
         </div>
@@ -334,7 +307,7 @@ export function Sidebar({
                 <li key={project.path}>
                   <div
                     className={cn(
-                      "group flex items-center gap-0.5 rounded-lg pr-1 transition-colors",
+                      "group relative flex items-center gap-0.5 rounded-lg pr-1 transition-colors",
                       active ? "bg-surface-3/80 text-fg" : "hover:bg-surface-2",
                     )}
                   >
@@ -376,12 +349,48 @@ export function Sidebar({
                         </span>
                       </span>
                     </button>
+                    <div className="flex shrink-0 items-center gap-0.5 transition-opacity focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+                      <Tooltip>
+                        <TooltipTrigger
+                          onClick={() => onNewChat(project)}
+                          className="flex size-6 items-center justify-center rounded-md text-faint hover:bg-surface-3 hover:text-fg"
+                          aria-label={t("New chat in {name}", { name: project.name })}
+                        >
+                          <Plus size={12} />
+                        </TooltipTrigger>
+                        <TooltipContent>{t("New chat")}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger
+                          onClick={() => {
+                            setSelectedChats(new Set());
+                            setSelecting(project.path);
+                            if (!isOpen) toggleExpanded(project.path);
+                          }}
+                          className="flex size-6 items-center justify-center rounded-md text-faint hover:bg-surface-3 hover:text-fg"
+                          aria-label={t("Select chats")}
+                        >
+                          <ListChecks size={12} />
+                        </TooltipTrigger>
+                        <TooltipContent>{t("Select chats")}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger
+                          onClick={() => onRemoveProject(project)}
+                          className="flex size-6 items-center justify-center rounded-md text-faint hover:bg-danger/10 hover:text-danger"
+                          aria-label={t("Remove project")}
+                        >
+                          <Trash2 size={11} />
+                        </TooltipTrigger>
+                        <TooltipContent>{t("Remove project")}</TooltipContent>
+                      </Tooltip>
+                    </div>
                   </div>
                   {isOpen ? (
                     <div className="ml-3 border-l border-border/70 pl-1.5">
                       {chats.length === 0 ? (
                         <p className="px-2 py-1.5 text-micro leading-4 text-faint">
-                          {t("No chats yet. Start one above.")}
+                          {t("No chats yet.")}
                         </p>
                       ) : (
                         <ul className="space-y-0.5 py-0.5">
@@ -393,7 +402,7 @@ export function Sidebar({
                               meta={chat.meta}
                               leading={chat.leading}
                               active={chat.active}
-                              selecting={selecting}
+                              selecting={selecting === project.path}
                               selected={Boolean(chat.path && selectedChats.has(chat.path))}
                               onOpen={() =>
                                 chat.liveKey
@@ -472,53 +481,56 @@ function ChatRow({
   onDelete: () => void;
 }) {
   return (
-    <li className="group flex items-center gap-1">
-      {selecting && id ? (
-        <Checkbox
-          checked={selected}
-          onCheckedChange={onToggle}
-          className="ml-1"
-          ariaLabel={t("Select {name}", { name: title })}
-        />
-      ) : null}
-      <button
-        type="button"
-        onClick={selecting ? onToggle : onOpen}
-        disabled={selecting && !id}
+    <li>
+      <div
         className={cn(
-          "flex min-w-0 flex-1 items-start gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors disabled:opacity-50",
-          active
-            ? "bg-surface-3/80 text-fg"
-            : selected
-              ? "bg-brand-soft/30 text-fg"
-              : "text-subtle hover:bg-surface-2 hover:text-fg",
+          "group flex items-center gap-1 rounded-lg pr-1 transition-colors",
+          active ? "bg-surface-3/80" : selected ? "bg-brand-soft/30" : "hover:bg-surface-2",
         )}
       >
-        <span className="flex h-5 w-3 shrink-0 items-center justify-center">{leading}</span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-label font-medium">{title}</span>
-          <span
-            className={cn(
-              "mt-0.5 block truncate text-micro",
-              active || selected ? "text-subtle" : "text-faint",
-            )}
-          >
-            {meta}
+        {selecting && id ? (
+          <Checkbox
+            checked={selected}
+            onCheckedChange={onToggle}
+            className="ml-1"
+            ariaLabel={t("Select {name}", { name: title })}
+          />
+        ) : null}
+        <button
+          type="button"
+          onClick={selecting ? onToggle : onOpen}
+          disabled={selecting && !id}
+          className={cn(
+            "flex min-w-0 flex-1 items-start gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors disabled:opacity-50",
+            active || selected ? "text-fg" : "text-subtle group-hover:text-fg",
+          )}
+        >
+          <span className="flex h-5 w-3 shrink-0 items-center justify-center">{leading}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-label font-medium">{title}</span>
+            <span
+              className={cn(
+                "mt-0.5 block truncate text-micro",
+                active || selected ? "text-subtle" : "text-faint",
+              )}
+            >
+              {meta}
+            </span>
           </span>
-        </span>
-      </button>
-      {!selecting && id ? (
-        <Tooltip>
-          <TooltipTrigger
-            onClick={onDelete}
-            className="mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-faint opacity-60 transition-opacity hover:bg-danger/10 hover:text-danger focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-            aria-label={t("Delete {name}", { name: title })}
-          >
-            <Trash2 size={11} />
-          </TooltipTrigger>
-          <TooltipContent>{t("Delete chat")}</TooltipContent>
-        </Tooltip>
-      ) : null}
+        </button>
+        {!selecting && id ? (
+          <Tooltip>
+            <TooltipTrigger
+              onClick={onDelete}
+              className="flex size-6 shrink-0 items-center justify-center rounded-md text-faint opacity-60 transition-opacity hover:bg-danger/10 hover:text-danger focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+              aria-label={t("Delete {name}", { name: title })}
+            >
+              <Trash2 size={11} />
+            </TooltipTrigger>
+            <TooltipContent>{t("Delete chat")}</TooltipContent>
+          </Tooltip>
+        ) : null}
+      </div>
     </li>
   );
 }

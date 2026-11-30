@@ -512,6 +512,11 @@ export const Desktop = {
   /** OpenProject validates and records a workspace. */
   openProject: bind<[string], Workspace>("Desktop.OpenProject", (path: string) => [path]),
   /**
+   * RemoveRecent forgets a workspace without deleting any files. It works after
+   * the project folder is gone, so a stale entry can always be cleared.
+   */
+  removeRecent: bind<[string], void>("Desktop.RemoveRecent", (path: string) => [path]),
+  /**
    * Reveal shows a path in the file manager. It never opens the file with its
    * default application, which could execute a script or app bundle.
    */

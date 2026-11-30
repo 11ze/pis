@@ -237,6 +237,54 @@ func TestListRefreshesRewrittenSession(t *testing.T) {
 	}
 }
 
+func TestListReadsRenamePastIndexLimit(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("PI_CODING_AGENT_SESSION_DIR", base)
+	cwd := t.TempDir()
+	dir := filepath.Join(base, EncodeWorkspace(cwd))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "large.jsonl")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header, _ := json.Marshal(map[string]any{
+		"type": "session", "version": 3, "id": "large-1", "timestamp": "2026-01-01T00:00:00Z", "cwd": cwd,
+	})
+	if _, err := f.Write(append(header, '\n')); err != nil {
+		t.Fatal(err)
+	}
+	// Fill past maxIndexBytes so the title scan stops before the rename.
+	padding, _ := json.Marshal(msg("p", "", "user", strings.Repeat("x", 4096)))
+	var written int64
+	for written < maxIndexBytes+64*1024 {
+		n, err := f.Write(append(padding, '\n'))
+		if err != nil {
+			t.Fatal(err)
+		}
+		written += int64(n)
+	}
+	rename, _ := json.Marshal(map[string]any{
+		"type": "session_info", "id": "late", "parentId": "p", "name": "renamed late",
+	})
+	if _, err := f.Write(append(rename, '\n')); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	list, err := List(cwd, 10, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Title != "renamed late" {
+		t.Fatalf("title past %d bytes: %#v", maxIndexBytes, list)
+	}
+}
+
 func TestSearchFindsActiveBranchText(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv("PI_CODING_AGENT_SESSION_DIR", base)

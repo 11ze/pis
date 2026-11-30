@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -28,6 +29,10 @@ const maxTranscriptBytes = 128 << 20
 // maxSearchBytes bounds how much of one session a palette search reads.
 // Search is interactive, so it stops early instead of reading whole files.
 const maxSearchBytes = 2 << 20
+
+// maxSearchTotalBytes bounds one palette search across all sessions so a
+// keystroke cannot read hundreds of megabytes.
+const maxSearchTotalBytes = 32 << 20
 
 // Summary is one row in the session list.
 type Summary struct {
@@ -282,6 +287,9 @@ func scanFile(path, cwd string, info os.FileInfo) (Summary, error) {
 	if sum.ID == "" {
 		return Summary{}, errors.New("no session header")
 	}
+	if info.Size() > read {
+		latestName = scanTailName(path, maxIndexBytes/16, latestName)
+	}
 	sum.Title = latestName
 	if sum.Title == "" {
 		sum.Title = firstUser
@@ -291,6 +299,42 @@ func scanFile(path, cwd string, info os.FileInfo) (Summary, error) {
 	}
 	sum.Title = oneLine(sum.Title, 90)
 	return sum, nil
+}
+
+// scanTailName reads the last bytes of a large session for a rename that sits
+// past the title-scan limit. It returns the newest session_info name found, or
+// fallback when the tail has none.
+func scanTailName(path string, tail int64, fallback string) string {
+	f, err := os.Open(path)
+	if err != nil {
+		return fallback
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || info.Size() <= tail {
+		return fallback
+	}
+	if _, err := f.Seek(-tail, io.SeekEnd); err != nil {
+		return fallback
+	}
+	reader := bufio.NewReaderSize(f, 64*1024)
+	name := fallback
+	for {
+		line, err := reader.ReadBytes('\n')
+		if len(line) > 0 && bytes.Contains(line, []byte(`"session_info"`)) {
+			var entry struct {
+				Type string `json:"type"`
+				Name string `json:"name"`
+			}
+			if json.Unmarshal(bytes.TrimSpace(line), &entry) == nil && entry.Type == "session_info" {
+				name = strings.TrimSpace(entry.Name)
+			}
+		}
+		if err != nil {
+			break
+		}
+	}
+	return name
 }
 
 type summaryCacheEntry struct {
@@ -351,6 +395,7 @@ func Search(cwd, query string, limit int, allowProject bool) ([]SearchHit, error
 		return nil, err
 	}
 	hits := make([]SearchHit, 0, limit)
+	spent := int64(0)
 	for _, sum := range summaries {
 		if snippet, ok := searchText(sum.Title, q); ok {
 			hits = append(hits, SearchHit{Summary: sum, Snippet: snippet})
@@ -359,6 +404,14 @@ func Search(cwd, query string, limit int, allowProject bool) ([]SearchHit, error
 			}
 			continue
 		}
+		cost := int64(maxSearchBytes)
+		if info, err := os.Stat(sum.Path); err == nil && info.Size() < cost {
+			cost = info.Size()
+		}
+		if spent+cost > maxSearchTotalBytes {
+			break
+		}
+		spent += cost
 		tr, err := readAt(sum.Path, "", maxSearchBytes)
 		if err != nil {
 			continue

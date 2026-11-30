@@ -8,11 +8,11 @@ The PiS window has five areas: the sidebar, the top bar, the transcript, the com
 
 The sidebar is on the left. You can hide it.
 
-- The top has the PiS name and the New chat button.
+- The top has the PiS name.
 - The search field filters projects and their chats. Clearing it restores the tree.
 - Projects lists recent projects as expandable nodes. Click a project name to switch workspace; click the chevron to show or hide its chats.
 - Each project shows its open and recent chats. Click a chat to resume it. Expand or collapse a project with the chevron.
-- Select chats in the Projects header turns chat rows into checkboxes for bulk deletion.
+- Hover a project to show its action buttons: New chat starts a chat in that project, Select chats turns that project's chat rows into checkboxes for bulk deletion, and Remove project drops the project from the list after a confirmation.
 - The bottom has Settings and the current pi version.
 
 Press `⌘B` (`Ctrl+B` on Windows and Linux) to show or hide the sidebar.

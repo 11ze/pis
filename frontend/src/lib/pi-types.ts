@@ -142,6 +142,8 @@ export type PiEvent =
       errorMessage?: string;
     }
   | { type: "auto_retry_end"; success: boolean; finalError?: string }
+  | { type: "model_select"; model?: Model }
+  | { type: "error"; error?: string }
   | { type: "extension_error"; extensionPath?: string; event?: string; error?: string }
   | { type: "entry_appended"; entry?: Entry };
 

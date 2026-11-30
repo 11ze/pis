@@ -228,6 +228,33 @@ func (s *Service) OpenProject(path string) (Workspace, error) {
 	return ws, nil
 }
 
+// RemoveRecent forgets a workspace without deleting any files. It works after
+// the project folder is gone, so a stale entry can always be cleared.
+func (s *Service) RemoveRecent(path string) error {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return errors.New("empty path")
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	abs = canonicalPath(abs)
+	return s.store.Update(func(c *settings.Settings) error {
+		next := c.Recents[:0]
+		for _, r := range c.Recents {
+			if canonicalPath(r.Path) != abs {
+				next = append(next, r)
+			}
+		}
+		c.Recents = next
+		if canonicalPath(c.LastWorkspace) == abs {
+			c.LastWorkspace = ""
+		}
+		return nil
+	})
+}
+
 // SetTheme persists the appearance choice.
 func (s *Service) SetTheme(theme string) error {
 	t := settings.Theme(theme)
@@ -488,12 +515,21 @@ func normalizeDir(path string) (string, error) {
 	return abs, nil
 }
 
+// canonicalPath resolves symlinks. A path that no longer exists resolves
+// through its parent, so a deleted project keeps the same identity.
 func canonicalPath(path string) string {
 	if path == "" {
 		return ""
 	}
+	path = filepath.Clean(path)
 	if resolved, err := filepath.EvalSymlinks(path); err == nil {
 		return resolved
+	}
+	dir, base := filepath.Split(path)
+	if base != "" {
+		if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+			return filepath.Join(resolved, base)
+		}
 	}
 	return path
 }

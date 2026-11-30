@@ -136,7 +136,7 @@ Use real pi and a real project. Check:
 - Worktrees: create, open, remove, dirty worktree second confirmation.
 - Extension dialogs, statuses, and widgets.
 - Settings: theme mode, all four palettes, language, font size, send key, notifications. Appearance and Notifications are separate sections; there is no standalone Providers page.
-- Sidebar tree: expand and collapse projects, search project names and chat titles, and bulk-select chats from the Projects header.
+- Sidebar tree: expand and collapse projects, search project names and chat titles, hover a project for New chat / Select chats / Remove project, and confirm the remove dialog. Keyboard focus must reach the three project buttons.
 - Provider sign-in: the provider list loads from pi, is searchable, and defaults to anthropic until you select another provider.
 - Settings comboboxes: the provider and model fields select the current label when opened, filter as you type, accept keyboard selection, and have no blank area when options exist.
 - Skills: search filters the list, skills.sh opens, and Add skill path is above the list. Extension paths and packages use forms above their lists. MCP servers link to pi's documentation.

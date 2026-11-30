@@ -69,6 +69,49 @@ func TestSetTrustStoresCanonicalPath(t *testing.T) {
 	}
 }
 
+func TestRemoveRecentForgetsWorkspace(t *testing.T) {
+	root := t.TempDir()
+	keep := filepath.Join(root, "keep")
+	drop := filepath.Join(root, "drop")
+	for _, dir := range []string{keep, drop} {
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store, err := settings.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := New(store, t.TempDir(), nil)
+	for _, dir := range []string{keep, drop} {
+		if _, err := svc.OpenProject(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := svc.RemoveRecent(drop); err != nil {
+		t.Fatal(err)
+	}
+	snap := store.Snapshot()
+	if len(snap.Recents) != 1 || snap.Recents[0].Path != canonicalPath(keep) {
+		t.Fatalf("recents = %#v, want only %q", snap.Recents, canonicalPath(keep))
+	}
+	if snap.LastWorkspace != "" {
+		t.Fatalf("lastWorkspace = %q, want empty after removing the last project", snap.LastWorkspace)
+	}
+
+	// A project folder can disappear before its sidebar entry is removed.
+	if err := os.RemoveAll(keep); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.RemoveRecent(keep); err != nil {
+		t.Fatalf("RemoveRecent on a missing folder: %v", err)
+	}
+	if got := store.Snapshot().Recents; len(got) != 0 {
+		t.Fatalf("recents = %#v, want none", got)
+	}
+}
+
 func TestOpenExternalRejectsUnsafeSchemes(t *testing.T) {
 	svc := &Service{}
 	for _, raw := range []string{"file:///tmp/x", "javascript:alert(1)", "data:text/html,x"} {

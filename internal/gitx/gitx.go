@@ -221,6 +221,7 @@ func (s *Service) Diff(ctx context.Context, workspace, path string) (string, err
 	if err != nil {
 		return "", err
 	}
+	dir = repoRoot(ctx, dir)
 	if !safeRel(path) {
 		return "", errors.New("invalid path")
 	}
@@ -264,6 +265,7 @@ func (s *Service) Revert(ctx context.Context, workspace, path string) error {
 	if err != nil {
 		return err
 	}
+	dir = repoRoot(ctx, dir)
 	if !safeRel(path) {
 		return errors.New("invalid path")
 	}
@@ -284,6 +286,19 @@ func safeRel(path string) bool {
 	}
 	clean := filepath.Clean(path)
 	return clean != ".." && !strings.HasPrefix(clean, ".."+string(filepath.Separator))
+}
+
+// repoRoot returns the repository top level so root-relative status paths work
+// from a workspace that is a subdirectory. Falls back to dir outside Git.
+func repoRoot(ctx context.Context, dir string) string {
+	out, err := run(ctx, dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return dir
+	}
+	if root := strings.TrimSpace(out); root != "" {
+		return root
+	}
+	return dir
 }
 
 // withinDir reports whether target is root or below it. Both must be resolved.

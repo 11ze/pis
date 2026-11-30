@@ -18,6 +18,42 @@ func git(t *testing.T, dir string, args ...string) {
 	}
 }
 
+func TestDiffFromRepoSubdirectory(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	root := t.TempDir()
+	git(t, root, "init", "-q")
+	sub := filepath.Join(root, "packages", "app")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sub, "x.txt"), []byte("one\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "init")
+	if err := os.WriteFile(filepath.Join(sub, "x.txt"), []byte("one\ntwo\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Status paths are repo-root relative; the workspace is a subdirectory.
+	diff, err := New().Diff(context.Background(), sub, "packages/app/x.txt")
+	if err != nil || !strings.Contains(diff, "+two") {
+		t.Fatalf("diff from subdirectory: %q %v", diff, err)
+	}
+	if err := New().Revert(context.Background(), sub, "packages/app/x.txt"); err != nil {
+		t.Fatalf("revert from subdirectory: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(sub, "x.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "one\n" {
+		t.Fatalf("revert left %q, want %q", data, "one\n")
+	}
+}
+
 func TestStatusAndDiffRealRepo(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")

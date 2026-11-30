@@ -1326,7 +1326,7 @@ function PathForm({
         className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
         spellCheck={false}
       />
-      <Button size="sm" disabled={busy || !value.trim()} onClick={onAdd}>
+      <Button size="md" disabled={busy || !value.trim()} onClick={onAdd}>
         <Plus size={11} />
         {button}
       </Button>

@@ -65,10 +65,12 @@ export function TopBar({
         </TooltipTrigger>
         <TooltipContent>{t("Toggle sidebar")}</TooltipContent>
       </Tooltip>
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 text-label">
-        <span className="truncate text-subtle">{workspace?.name ?? t("No project")}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-label">
+        <span className="max-w-[60%] shrink-0 truncate text-subtle">
+          {workspace?.name ?? t("No project")}
+        </span>
         <ChevronRight size={12} className="shrink-0 text-faint" />
-        <span className="truncate font-medium text-fg">{title}</span>
+        <span className="min-w-0 truncate font-medium text-fg">{title}</span>
       </div>
 
       <div className="no-drag ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap">
