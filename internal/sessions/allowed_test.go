@@ -13,17 +13,17 @@ func TestAllowedPath(t *testing.T) {
 	if err := os.WriteFile(file, []byte("{}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if !AllowedPath(file) {
+	if !AllowedPath(file, nil) {
 		t.Fatal("session file should be allowed")
 	}
 	outside := filepath.Join(t.TempDir(), "x.jsonl")
 	if err := os.WriteFile(outside, []byte("{}\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if AllowedPath(outside) {
+	if AllowedPath(outside, nil) {
 		t.Fatal("outside file should be rejected")
 	}
-	if AllowedPath(filepath.Join(base, "x.txt")) {
+	if AllowedPath(filepath.Join(base, "x.txt"), nil) {
 		t.Fatal("non-jsonl should be rejected")
 	}
 }

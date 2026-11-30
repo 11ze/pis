@@ -66,7 +66,10 @@ func main() {
 	}
 	mygo.BindAs("Desktop", svc)
 	mygo.BindAs("Agent", mgr)
-	mygo.BindAs("Sessions", app.NewSessions(mgr))
+	mygo.BindAs("Sessions", app.NewSessions(mgr, func(path string) bool {
+		info, err := svc.WorkspaceTrust(path)
+		return err == nil && info.Effective
+	}))
 	mygo.BindAs("Files", files.New())
 	mygo.BindAs("Git", gitx.New())
 	mygo.BindAs("MCP", mcp.New())

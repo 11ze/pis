@@ -2,7 +2,6 @@ package app
 
 import (
 	"errors"
-	"path/filepath"
 
 	"pis/internal/sessions"
 	"pis/internal/settings"
@@ -21,7 +20,7 @@ func (s *Service) WorkspaceTrust(workspace string) (trust.Info, error) {
 // SetTrust persists the app's trust decision for one workspace. Pi's own
 // trust store is never written.
 func (s *Service) SetTrust(workspace, decision string) (trust.Info, error) {
-	abs, err := filepath.Abs(workspace)
+	abs, err := normalizeDir(workspace)
 	if err != nil {
 		return trust.Info{}, err
 	}

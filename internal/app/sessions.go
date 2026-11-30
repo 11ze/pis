@@ -16,12 +16,18 @@ import (
 // SessionsService exposes pi's session files for display and management.
 // It never writes session content; deletion goes through the system trash.
 type SessionsService struct {
-	agent *agent.Manager
+	agent   *agent.Manager
+	trusted func(cwd string) bool
 }
 
-// NewSessions creates the session service. mgr may be nil in tests.
-func NewSessions(mgr *agent.Manager) *SessionsService {
-	return &SessionsService{agent: mgr}
+// NewSessions creates the session service. trusted reports whether a project
+// may use its own sessionDir; nil means user-level directories only.
+func NewSessions(mgr *agent.Manager, trusted func(cwd string) bool) *SessionsService {
+	return &SessionsService{agent: mgr, trusted: trusted}
+}
+
+func (s *SessionsService) allowProject(cwd string) bool {
+	return s.trusted != nil && s.trusted(cwd)
 }
 
 // List returns recent sessions for a workspace.
@@ -29,7 +35,7 @@ func (s *SessionsService) List(workspace string, limit int) ([]sessions.Summary,
 	if strings.TrimSpace(workspace) == "" {
 		return nil, errors.New("empty workspace")
 	}
-	return sessions.List(workspace, limit)
+	return sessions.List(workspace, limit, s.allowProject(workspace))
 }
 
 // Search returns session text matches for the command palette.
@@ -37,12 +43,12 @@ func (s *SessionsService) Search(workspace, query string, limit int) ([]sessions
 	if strings.TrimSpace(workspace) == "" {
 		return nil, errors.New("empty workspace")
 	}
-	return sessions.Search(workspace, query, limit)
+	return sessions.Search(workspace, query, limit, s.allowProject(workspace))
 }
 
 // Read returns the fast display transcript for a session file.
 func (s *SessionsService) Read(path string) (sessions.Transcript, error) {
-	if !sessions.AllowedPath(path) {
+	if !sessions.AllowedPath(path, s.trusted) {
 		return sessions.Transcript{}, errors.New("not a pi session file")
 	}
 	return sessions.Read(path)
@@ -50,7 +56,7 @@ func (s *SessionsService) Read(path string) (sessions.Transcript, error) {
 
 // ReadAt returns the active branch ending at a specific leaf.
 func (s *SessionsService) ReadAt(path, leafID string) (sessions.Transcript, error) {
-	if !sessions.AllowedPath(path) {
+	if !sessions.AllowedPath(path, s.trusted) {
 		return sessions.Transcript{}, errors.New("not a pi session file")
 	}
 	return sessions.ReadAt(path, leafID)
@@ -58,7 +64,7 @@ func (s *SessionsService) ReadAt(path, leafID string) (sessions.Transcript, erro
 
 // Summary returns one session's sidebar metadata.
 func (s *SessionsService) Summary(path string) (sessions.Summary, error) {
-	if !sessions.AllowedPath(path) {
+	if !sessions.AllowedPath(path, s.trusted) {
 		return sessions.Summary{}, errors.New("not a pi session file")
 	}
 	return sessions.ReadSummary(path)
@@ -66,7 +72,7 @@ func (s *SessionsService) Summary(path string) (sessions.Summary, error) {
 
 // Delete closes a live process for the file, then moves it to the trash.
 func (s *SessionsService) Delete(path string) error {
-	if !sessions.AllowedPath(path) {
+	if !sessions.AllowedPath(path, s.trusted) {
 		return errors.New("not a pi session file")
 	}
 	abs, err := filepath.Abs(path)
@@ -81,7 +87,7 @@ func (s *SessionsService) Delete(path string) error {
 
 // Reveal shows a session file in the file manager.
 func (s *SessionsService) Reveal(path string) error {
-	if !sessions.AllowedPath(path) {
+	if !sessions.AllowedPath(path, s.trusted) {
 		return errors.New("not a pi session file")
 	}
 	if _, err := os.Stat(path); err != nil {
@@ -92,7 +98,7 @@ func (s *SessionsService) Reveal(path string) error {
 
 // ExportHtml asks pi to export a session, returning the output path.
 func (s *SessionsService) ExportHtml(ctx context.Context, path string) (string, error) {
-	if !sessions.AllowedPath(path) {
+	if !sessions.AllowedPath(path, s.trusted) {
 		return "", errors.New("not a pi session file")
 	}
 	if s.agent == nil {

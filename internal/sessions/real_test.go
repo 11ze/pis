@@ -28,7 +28,7 @@ func TestListRealWorkspace(t *testing.T) {
 		t.Skip("set PIS_WORKSPACE to a real project")
 	}
 	start := time.Now()
-	list, err := List(cwd, 50)
+	list, err := List(cwd, 50, false)
 	if err != nil {
 		t.Fatal(err)
 	}

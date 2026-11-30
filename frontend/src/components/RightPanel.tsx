@@ -26,6 +26,7 @@ import type { Workspace } from "../lib/types";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DiffDialog } from "./DiffDialog";
 import { FilePreviewDialog } from "./FilePreviewDialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 type Tab = "changes" | "files" | "plan" | "agents";
 
@@ -48,6 +49,17 @@ export function RightPanel({
   const [diffPath, setDiffPath] = useState<string | null>(null);
   const [filePath, setFilePath] = useState<string | null>(null);
   const [revertPath, setRevertPath] = useState<string | null>(null);
+
+  // A workspace switch must not leave the previous project's rows clickable.
+  useEffect(() => {
+    setStatus(null);
+    setFiles([]);
+    setError(null);
+    setQuery("");
+    setDiffPath(null);
+    setFilePath(null);
+    setRevertPath(null);
+  }, [workspace?.path]);
 
   useEffect(() => {
     if (!workspace) {
@@ -126,25 +138,26 @@ export function RightPanel({
             </span>
           ) : null}
         </TabButton>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => setRefresh((v) => v + 1)}
-          className="ml-auto flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-50"
-          aria-label={t("Refresh panel")}
-          title={t("Refresh panel")}
-        >
-          <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-fg"
-          aria-label={t("Close panel")}
-          title={t("Close panel")}
-        >
-          <PanelRightClose size={14} />
-        </button>
+        <Tooltip>
+          <TooltipTrigger
+            onClick={() => setRefresh((v) => v + 1)}
+            className="ml-auto flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-fg"
+            aria-label={t("Refresh panel")}
+          >
+            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+          </TooltipTrigger>
+          <TooltipContent>{t("Refresh panel")}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            onClick={onClose}
+            className="flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-fg"
+            aria-label={t("Close panel")}
+          >
+            <PanelRightClose size={14} />
+          </TooltipTrigger>
+          <TooltipContent>{t("Close panel")}</TooltipContent>
+        </Tooltip>
       </div>
 
       {workspace ? (
@@ -306,20 +319,19 @@ function tabChanges(
               <span className="text-success">+{file.additions}</span>{" "}
               <span className="text-danger">−{file.deletions}</span>
             </span>
-            {file.staged ? (
-              <span className="size-1 rounded-full bg-brand" title={t("Staged")} />
-            ) : null}
+            {file.staged ? <span className="size-1 rounded-full bg-brand" /> : null}
           </button>
           {file.status !== "??" ? (
-            <button
-              type="button"
-              onClick={() => onRevert(file.path)}
-              className="flex size-6 shrink-0 items-center justify-center rounded text-faint opacity-0 transition-opacity hover:bg-danger/10 hover:text-danger group-hover:opacity-100"
-              aria-label={`Revert ${file.path}`}
-              title={t("Revert to HEAD")}
-            >
-              <Undo2 size={11} />
-            </button>
+            <Tooltip>
+              <TooltipTrigger
+                onClick={() => onRevert(file.path)}
+                className="flex size-6 shrink-0 items-center justify-center rounded text-faint opacity-0 transition-opacity hover:bg-danger/10 hover:text-danger group-hover:opacity-100"
+                aria-label={`Revert ${file.path}`}
+              >
+                <Undo2 size={11} />
+              </TooltipTrigger>
+              <TooltipContent>{t("Revert to HEAD")}</TooltipContent>
+            </Tooltip>
           ) : null}
         </li>
       ))}

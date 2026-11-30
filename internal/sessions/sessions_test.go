@@ -158,6 +158,28 @@ func TestContextBreakdownMergesSystemPrompt(t *testing.T) {
 	}
 }
 
+func TestProjectSessionDirRequiresTrust(t *testing.T) {
+	t.Setenv("PI_CODING_AGENT_SESSION_DIR", "")
+	project := t.TempDir()
+	custom := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(project, ".pi"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(project, ".pi", "settings.json"),
+		[]byte(`{"sessionDir":"`+custom+`"}`),
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+	for _, trusted := range []bool{false, true} {
+		dirs := strings.Join(SessionDirs(project, trusted), "\n")
+		if got := strings.Contains(dirs, custom); got != trusted {
+			t.Fatalf("trusted=%v contains project sessionDir=%v; dirs=%q", trusted, got, dirs)
+		}
+	}
+}
+
 func TestListExcludesNestedSubagentRuns(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv("PI_CODING_AGENT_SESSION_DIR", base)
@@ -172,7 +194,7 @@ func TestListExcludesNestedSubagentRuns(t *testing.T) {
 		{"type": "session", "version": 3, "id": "child-1", "timestamp": "2026-01-01T00:00:00Z", "cwd": cwd},
 		msg("a", "", "user", "child task"),
 	}, cwd)
-	list, err := List(cwd, 10)
+	list, err := List(cwd, 10, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +216,7 @@ func TestListRefreshesRewrittenSession(t *testing.T) {
 		msg("a", "", "user", "first title"),
 		{"type": "session_info", "id": "b", "parentId": "a", "name": "first"},
 	}, cwd)
-	list, err := List(cwd, 10)
+	list, err := List(cwd, 10, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +228,7 @@ func TestListRefreshesRewrittenSession(t *testing.T) {
 		msg("a", "", "user", "first title"),
 		{"type": "session_info", "id": "b", "parentId": "a", "name": "renamed after the cache"},
 	}, cwd)
-	list, err = List(cwd, 10)
+	list, err = List(cwd, 10, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +249,7 @@ func TestSearchFindsActiveBranchText(t *testing.T) {
 		msg("c", "b", "assistant", "abandoned branch mention"),
 	}, cwd)
 
-	hits, err := Search(cwd, "WATCHER", 10)
+	hits, err := Search(cwd, "WATCHER", 10, false)
 	if err != nil {
 		t.Fatal(err)
 	}

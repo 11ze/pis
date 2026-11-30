@@ -109,10 +109,10 @@ func AgentDir() string {
 // SessionDirs returns the directories that can hold this workspace's main
 // sessions. Nested subagent runs live below them and are intentionally not
 // scanned.
-func SessionDirs(cwd string) []string {
+func SessionDirs(cwd string, allowProject bool) []string {
 	agentDir := AgentDir()
 	base := os.Getenv("PI_CODING_AGENT_SESSION_DIR")
-	if base == "" {
+	if base == "" && allowProject {
 		base = settingSessionDir(filepath.Join(cwd, ".pi", "settings.json"))
 	}
 	if base == "" && agentDir != "" {
@@ -164,7 +164,7 @@ func EncodeWorkspace(cwd string) string {
 }
 
 // List returns recent main sessions for cwd, newest first.
-func List(cwd string, limit int) ([]Summary, error) {
+func List(cwd string, limit int, allowProject bool) ([]Summary, error) {
 	abs, err := filepath.Abs(cwd)
 	if err != nil {
 		return nil, err
@@ -172,9 +172,13 @@ func List(cwd string, limit int) ([]Summary, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
+	type candidate struct {
+		path string
+		info os.FileInfo
+	}
 	seen := map[string]bool{}
-	var all []Summary
-	for _, dir := range SessionDirs(abs) {
+	var candidates []candidate
+	for _, dir := range SessionDirs(abs, allowProject) {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			continue
@@ -192,16 +196,24 @@ func List(cwd string, limit int) ([]Summary, error) {
 			if err != nil {
 				continue
 			}
-			sum, err := scanFileCached(path, abs, info)
-			if err != nil || sum.ID == "" {
-				continue
-			}
-			all = append(all, sum)
+			candidates = append(candidates, candidate{path: path, info: info})
 		}
 	}
-	sort.SliceStable(all, func(i, j int) bool { return all[i].UpdatedAt.After(all[j].UpdatedAt) })
-	if len(all) > limit {
-		all = all[:limit]
+	// Scan the newest files first and stop once the limit is filled. The
+	// previous version scanned every session before applying the limit.
+	sort.SliceStable(candidates, func(i, j int) bool {
+		return candidates[i].info.ModTime().After(candidates[j].info.ModTime())
+	})
+	all := make([]Summary, 0, min(limit, len(candidates)))
+	for _, candidate := range candidates {
+		if len(all) >= limit {
+			break
+		}
+		sum, err := scanFileCached(candidate.path, abs, candidate.info)
+		if err != nil || sum.ID == "" {
+			continue
+		}
+		all = append(all, sum)
 	}
 	return all, nil
 }
@@ -326,7 +338,7 @@ type SearchHit struct {
 
 // Search scans recent sessions in cwd for a case-insensitive query. It reads
 // the active branch, so an abandoned fork does not produce a false hit.
-func Search(cwd, query string, limit int) ([]SearchHit, error) {
+func Search(cwd, query string, limit int, allowProject bool) ([]SearchHit, error) {
 	q := strings.TrimSpace(query)
 	if len([]rune(q)) < 2 {
 		return []SearchHit{}, nil
@@ -334,7 +346,7 @@ func Search(cwd, query string, limit int) ([]SearchHit, error) {
 	if limit <= 0 || limit > 50 {
 		limit = 12
 	}
-	summaries, err := List(cwd, 150)
+	summaries, err := List(cwd, 150, allowProject)
 	if err != nil {
 		return nil, err
 	}
@@ -801,8 +813,9 @@ func readCwd(path string) string {
 }
 
 // AllowedPath reports whether path is a JSONL file under a pi session
-// directory. It is a defense-in-depth check for UI requests, not a sandbox.
-func AllowedPath(path string) bool {
+// directory. allowProject decides whether a project sessionDir may be used;
+// pass nil to allow only user-level and standard pi directories.
+func AllowedPath(path string, allowProject func(cwd string) bool) bool {
 	if !strings.HasSuffix(strings.ToLower(path), ".jsonl") {
 		return false
 	}
@@ -822,7 +835,7 @@ func AllowedPath(path string) bool {
 		roots = append(roots, filepath.Join(agent, "sessions"))
 	}
 	if cwd := readCwd(abs); cwd != "" {
-		roots = append(roots, SessionDirs(cwd)...)
+		roots = append(roots, SessionDirs(cwd, allowProject != nil && allowProject(cwd))...)
 	}
 	for _, root := range roots {
 		rootAbs, err := filepath.Abs(root)

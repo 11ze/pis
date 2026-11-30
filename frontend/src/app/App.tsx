@@ -137,6 +137,13 @@ export function App() {
       );
     });
   }, [active?.cwd, boot?.recents]);
+  const selectWorkspace = useCallback((ws: Workspace) => {
+    const open = Object.values(useChat.getState().sessions).find(
+      (session) => session.cwd === ws.path,
+    );
+    useChat.getState().setActive(open?.key ?? null);
+    setSelected(ws);
+  }, []);
   const openSessions = useMemo(() => Object.values(sessions), [sessions]);
   const items = useMemo(
     () => (active ? buildTranscript(active.entries, active.live, active.runs) : []),
@@ -276,7 +283,9 @@ export function App() {
       if (!href) return;
       if (/^(https?:|mailto:)/i.test(href)) {
         event.preventDefault();
-        void api.openExternal(href);
+        void api
+          .openExternal(href)
+          .catch((err) => toast.error(err instanceof Error ? err.message : String(err)));
       } else if (!anchor.hasAttribute("download") && !href.startsWith("#")) {
         // Relative, data:, javascript: and other scheme links must not replace
         // the app page. Downloads and in-page fragments are allowed.
@@ -318,7 +327,7 @@ export function App() {
     const entries = await Promise.all(
       [...paths].map(async (path) => {
         try {
-          return [path, await api.listSessions(path, 20)] as const;
+          return [path, await api.listSessions(path, 80)] as const;
         } catch {
           return [path, []] as const;
         }
@@ -454,11 +463,11 @@ export function App() {
       if (!ws) return;
       toast.success(t("Opened {name}", { name: ws.name }));
       await load();
-      setSelected(ws);
+      selectWorkspace(ws);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
-  }, [load]);
+  }, [load, selectWorkspace]);
 
   const handleOpenPath = useCallback(
     async (path: string) => {
@@ -466,12 +475,12 @@ export function App() {
         const ws = await api.openProject(path);
         toast.success(t("Opened {name}", { name: ws.name }));
         await load();
-        setSelected(ws);
+        selectWorkspace(ws);
       } catch (err) {
         toast.error(err instanceof Error ? err.message : String(err));
       }
     },
-    [load],
+    [load, selectWorkspace],
   );
 
   const handleOpenSummary = useCallback(
@@ -1011,11 +1020,7 @@ export function App() {
               selected={displayWorkspace}
               onSelect={(ws) => {
                 closeNarrowSidebar();
-                setSelected(ws);
-                const open = Object.values(useChat.getState().sessions).find(
-                  (s) => s.cwd === ws.path,
-                );
-                useChat.getState().setActive(open?.key ?? null);
+                selectWorkspace(ws);
               }}
               onNewChat={() => {
                 closeNarrowSidebar();
