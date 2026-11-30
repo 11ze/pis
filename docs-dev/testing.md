@@ -235,7 +235,9 @@ The budget is not an automated test. When you measure, record:
 - Real desktop app with a fresh home directory: no project open, Manage MCP servers… shows user servers, adds a user-level server, and hides the Project-local option.
 - Real desktop app with `PIS_OPEN_SESSION`: only the deep-linked session opens; the last-session restore does not add a second session.
 - Browser preview: a stale command-palette session hit is cleared on the next keystroke, and Enter during the debounce leaves the palette open.
-- Release: see the 0.0.14 release record when published.
+- Release workflow `46336274612` passed. Draft `v0.0.14` had 23 assets and no delta files. The arm64 DMG is 7,286,784 bytes.
+- Release `v0.0.14` is published as latest. `publishedAt` is 2026-11-30T01:47:45Z.
+- Update from 0.0.13: skipped. No installed previous version in this environment.
 
 ## 0.0.13 checks
 
