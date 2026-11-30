@@ -121,7 +121,7 @@ PIS_WORKSPACE=/path/to/project go test ./internal/sessions -run TestListRealWork
 - 安装和首次启动。
 - pi 路径检测和版本提示。
 - 提供商登录。
-- 新会话、恢复、重命名、分叉、克隆、会话树。
+- 新会话、恢复、重命名、分叉、克隆、会话树。长会话树只渲染可见行；滚动到叶子并确认当前标记。
 - 流式文本、思考块、代码块、Mermaid、数学公式和图片。
 - 工具卡片：shell、read、edit、write、grep、find、ls、todo、子代理。
 - 审批：允许一次、会话内允许、拒绝。

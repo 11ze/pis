@@ -121,7 +121,7 @@ Use real pi and a real project. Check:
 - Install and first start.
 - pi path detection and version warning.
 - Provider sign-in.
-- New, resume, rename, fork, clone, and session tree.
+- New, resume, rename, fork, clone, and session tree. A long session tree renders only the visible rows; scroll to the leaf and confirm the current marker.
 - Streaming text, thinking blocks, code blocks, Mermaid, math, and images.
 - Tool cards: shell, read, edit, write, grep, find, ls, todo, subagent.
 - Approvals: allow once, allow for session, deny.

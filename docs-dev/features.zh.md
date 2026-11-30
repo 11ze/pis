@@ -32,6 +32,12 @@ manager 把 app id 映射到进程。进程持有 stdin、stdout、stderr、等�
 
 测试：`frontend/src/store/chat.test.ts` 覆盖启动中关闭；删除复用现有会话服务。
 
+## 会话树对话框
+
+`SessionTreeDialog` 把分支树按先序展开为行，并用 `useVirtualizer` 渲染。只有视口附近的行进入 DOM，长会话不会为每个条目创建一个按钮。标题可能占两行，因此逐行测量高度。缩进在 12 层封顶，长线性会话的标题不会被推到对话框外。
+
+5,000 条的模拟树一次只渲染 24–25 行，滚动一次即可到达叶子。对话框只在打开时读取树。
+
 ## 流式输出
 
 pi 把 token 增量作为 `message_update` 事件发送。Go coalescer 按会话、类型和内容索引，在 16 ms 窗口内合并。

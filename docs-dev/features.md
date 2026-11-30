@@ -32,6 +32,12 @@ The sidebar search matches project names, project paths, and chat titles. A proj
 
 Tests: `frontend/src/store/chat.test.ts` covers close during start; delete uses the existing session service.
 
+## Session tree dialog
+
+`SessionTreeDialog` flattens the branch tree into pre-order rows and renders them with `useVirtualizer`. Only rows around the viewport enter the DOM, so a long session does not create one button per entry. Row heights are measured because a title can wrap to two lines. Indentation stops at 12 levels; a long linear session keeps a readable title instead of pushing it off the dialog.
+
+A 5,000-entry mock tree rendered 24–25 rows at a time and reached the leaf after one scroll. The dialog reads the tree only when it opens.
+
 ## Streaming
 
 pi emits token deltas as `message_update` events. The Go coalescer merges them in a 16 ms window by session, type, and content index.

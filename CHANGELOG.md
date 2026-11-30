@@ -2,6 +2,11 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.16 (2026-11-30)
+
+- Virtualize the session tree so a long session renders only the rows near the viewport.
+- Cap session tree indentation so long linear sessions keep readable titles.
+
 ## 0.0.15 (2026-11-30)
 
 - Ignore malformed session message content and add an error boundary so one bad entry cannot blank the window.
