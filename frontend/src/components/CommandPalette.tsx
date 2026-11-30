@@ -85,6 +85,7 @@ export function CommandPalette({
     }
     let alive = true;
     setSearching(true);
+    setHits([]);
     const timer = setTimeout(() => {
       api
         .searchSessions(workspace, term, 8)
@@ -122,7 +123,10 @@ export function CommandPalette({
               <input
                 autoFocus
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setHits([]);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "ArrowDown") {
                     e.preventDefault();
@@ -135,7 +139,7 @@ export function CommandPalette({
                   } else if (e.key === "Enter") {
                     e.preventDefault();
                     const action = visible[selected];
-                    if (action) {
+                    if (action && !(searching && action.id.startsWith("session-hit-"))) {
                       onOpenChange(false);
                       action.run();
                     }
