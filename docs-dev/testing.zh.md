@@ -231,6 +231,18 @@ bun run dev:web
 - 测量命令。
 - 结果。
 
+## 0.0.18 检查
+
+- `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 29、前端和文档构建）。
+- `bun test internal/bridge/bridge.test.ts`：14 项通过，覆盖计划模式允许列表 shell、引号内操作符、写入类参数、git 子命令、PowerShell cmdlet、单一计划文件、完成工具和工具激活。
+- 用 40 条命令探测检查器，发现真实绕过（`fd --exec`、`tree -o`、`git grep -O`、`git remote add`、`sed -i`/`--in-place`、`sort -o`、`date -s`、`git log --output`、`git branch -D`）和误报（`grep "a > b"`、`git stash list`）；均已修复并有测试覆盖。
+- 按 pi 的 `execute(toolCallId, params, …)` 验证 `plan_mode_complete`：有计划时返回 `terminate`，空计划被拒绝，计划模式开启后仍留在活动工具集中。
+- 在 mock 中注入假的 plannotator + pi-plan-mode，「设置 > 计划模式」列出二者，且「计划」按钮插入 `/plannotator-plan-mode`。真实桌面窗口在本机未找到计划扩展，回退到内置模式，与 `~/.pi/agent/settings.json` 一致。
+- 计划完成后出现批准对话框；取消后即使有新的 store 事件也不再弹出。
+- Release workflow `46442599135` 通过。`v0.0.18` 草稿有 23 个资产，没有 delta 文件。arm64 DMG 为 7,293,440 字节。
+- Release `v0.0.18` 已发布为 latest。
+- 从 0.0.17 更新：未测试。此环境没有已安装的旧版本。
+
 ## 0.0.17 检查
 
 - `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 29、前端和文档构建）。

@@ -231,6 +231,18 @@ The budget is not an automated test. When you measure, record:
 - Command.
 - Result.
 
+## 0.0.18 checks
+
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 29, frontend and docs builds).
+- `bun test internal/bridge/bridge.test.ts`: 14 pass, covering plan-mode allowlist shell, quoted operators, writing flags, git subcommands, PowerShell cmdlets, the single plan file, the completion tool, and tool activation.
+- Probing the checker with 40 commands found real bypasses (`fd --exec`, `tree -o`, `git grep -O`, `git remote add`, `sed -i`/`--in-place`, `sort -o`, `date -s`, `git log --output`, `git branch -D`) and false positives (`grep "a > b"`, `git stash list`); all are fixed and covered by tests.
+- `plan_mode_complete` verified against pi's `execute(toolCallId, params, …)`: returns `terminate` with a plan, refuses an empty plan, and stays in the active tool set after plan mode starts.
+- Settings → Plan mode listed a fake plannotator + pi-plan-mode set in the mock and the Plan button inserted `/plannotator-plan-mode`. The real desktop window found no planning extension on this machine and fell back to the built-in mode, matching `~/.pi/agent/settings.json`.
+- Approval dialog appears after a completed plan and does not reopen after Cancel, even when another store event arrives.
+- Release workflow `46442599135` passed. Draft `v0.0.18` had 23 assets and no delta files. The arm64 DMG is 7,293,440 bytes.
+- Release `v0.0.18` is published as latest.
+- Update from 0.0.17: skipped. No installed previous version in this environment.
+
 ## 0.0.17 checks
 
 - `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 29, frontend and docs builds).
