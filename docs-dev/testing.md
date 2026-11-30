@@ -141,6 +141,8 @@ Use real pi and a real project. Check:
 - Settings comboboxes: the provider and model fields select the current label when opened, filter as you type, accept keyboard selection, and have no blank area when options exist.
 - Skills: search filters the list, skills.sh opens, and Add skill path is above the list. Extension paths and packages use forms above their lists. MCP servers link to pi's documentation.
 - Context badge: the percentage uses 10 px text and changes surface, border, and text color on hover.
+- Plan mode: a read-only pipe runs, an unquoted redirect or `python3 -c` is refused, only the plan file is writable, and the approval dialog appears after `plan_mode_complete`.
+- Settings → Plan mode lists detected planning packages, and the Plan button inserts the chosen extension's command.
 - Refresh icons spin while the request runs. Icon-only buttons show a tooltip.
 - Quit guard: running session warning.
 - Update check and Gatekeeper flow.

@@ -153,6 +153,7 @@ export function mockBootstrap(): Bootstrap {
     settings: { ...settings, permissions: { ...settings.permissions }, recents: [] },
     recents,
     pi,
+    plan: { mode: "pis", installed: [] },
     guard: {
       policy: settings.permissions.disabled ? "off" : settings.permissions.policy,
       detected: [],

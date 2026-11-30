@@ -69,6 +69,12 @@ const SECTIONS: SettingsSection[] = [
     keywords: ["Smart", "Ask all", "Allow all", "Use PiS approvals", "permissions"],
   },
   {
+    id: "plan",
+    group: "general",
+    label: "Plan mode",
+    keywords: ["Plan", "plannotator", "pi-plan-mode", "planning extension"],
+  },
+  {
     id: "updates",
     group: "general",
     label: "Updates",
@@ -726,6 +732,76 @@ export function SettingsDialog({
                           })}
                         </p>
                       ) : null}
+                    </FormSection>
+                  ) : null}
+
+                  {section === "plan" ? (
+                    <FormSection
+                      title={tr("Plan mode")}
+                      description={tr(
+                        "Plan mode keeps planning read-only: it may write one plan file and nothing else. Pick which implementation the Plan button uses.",
+                      )}
+                    >
+                      <div className="flex flex-col gap-1.5">
+                        {[
+                          {
+                            mode: "pis",
+                            label: tr("PiS built-in"),
+                            note: tr(
+                              "Read-only tools, one plan file, and an approval step. Works with every pi install.",
+                            ),
+                          },
+                          ...(boot.plan.installed ?? []).map((pkg) => ({
+                            mode: pkg.mode,
+                            label: pkg.mode === "plannotator" ? "Plannotator" : "pi-plan-mode",
+                            note: pkg.source,
+                          })),
+                        ].map((option) => {
+                          const selected = boot.plan.mode === option.mode;
+                          return (
+                            <button
+                              key={option.mode}
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                setBusy(true);
+                                try {
+                                  await api.setPreferences({ planMode: option.mode });
+                                  onReload();
+                                } catch (err) {
+                                  toast.error(err instanceof Error ? err.message : String(err));
+                                } finally {
+                                  setBusy(false);
+                                }
+                              }}
+                              className={cn(
+                                "rounded-md border px-3 py-2 text-left transition-colors disabled:opacity-50",
+                                selected
+                                  ? "border-brand/40 bg-brand-soft text-brand-ink"
+                                  : "border-border text-subtle hover:bg-surface-2 hover:text-fg",
+                              )}
+                            >
+                              <span className="block text-label font-medium">{option.label}</span>
+                              <span className="mt-0.5 block truncate text-micro text-faint">
+                                {option.note}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {(boot.plan.installed ?? []).length === 0 ? (
+                        <p className="mt-2 text-micro leading-4 text-faint">
+                          {tr(
+                            "No planning extension found. Install pi-plan-mode or Plannotator, then reopen Settings.",
+                          )}
+                        </p>
+                      ) : (
+                        <p className="mt-2 rounded-md border border-warning/25 bg-warning/5 px-2 py-1.5 text-micro leading-4 text-warning">
+                          {tr(
+                            "The Plan button uses only the selected implementation. Other extensions stay installed and can still be used from their own commands.",
+                          )}
+                        </p>
+                      )}
                     </FormSection>
                   ) : null}
 

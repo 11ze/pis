@@ -100,39 +100,60 @@ You can force PiS approvals on in Settings. When both guards are on, each tool c
 
 ## Plan mode
 
-Plan mode switches the session to read-only exploration.
+Plan mode switches the session to read-only exploration and ends only when you
+approve the finished plan.
 
 ![Plan mode](/images/plan.png)
 
 To turn it on:
 
 1. Click Plan below the composer.
-2. The button shows Planning when plan mode is on.
+2. The button shows Planning while plan mode is on.
 
 Plan mode:
 
-- Limits pi to read-only tools.
-- Blocks file edits and writes.
-- Blocks common mutating shell commands, for example `git push`, `git stash`, `git rm`, `mv`, and `cp`.
-- Makes the model write a plan first.
+- Keeps only read-only tools active and blocks `edit`, `write`, and other file edits.
+- Allows exactly one writable file: the plan file, stored in PiS's own data folder.
+- Runs a shell command only when every part of it is a known read-only command.
+  Pipes between read-only commands are allowed; an interpreter, a downloader, a
+  redirect, or an unknown binary is refused.
+- Blocks `git` subcommands that change the repository, such as `commit`, `push`,
+  `checkout`, and `stash`.
+- Asks the model to keep the plan in the plan file and to finish with the
+  `plan_mode_complete` tool.
 
-After you turn plan mode off, pi restores the original tool set.
+When the plan is complete, PiS asks **Start implementing this plan?**. Choose
+Implement plan to leave plan mode and send `Implement the plan.` in the same
+session, or Cancel to keep planning read-only.
 
-PiS stores plan mode in the session. It restores plan mode when you open the session again.
+Closing plan mode restores the original tool set. PiS stores plan mode in the
+session and restores it when you open the session again.
 
 ### Limits of plan mode
 
 Plan mode is a workflow guard, not a security boundary.
 
-The command checks use rules. Interpreter commands and unknown extension tools can bypass them. For example, `python3 -c` can write a file.
+The shell check reads the command text. An approved read-only command can still
+write caches or build output, and a project can define hooks that run during
+`npm test` or `go build`.
 
-Use a read-only file system, a container, or a restricted account when you need strict read-only behavior.
+Use a read-only file system, a container, or a restricted account when you need
+strict read-only behaviour.
 
-### Other plan commands
+### Choosing the plan implementation
 
-If the project already has another plan command, PiS shows that command.
+PiS ships its own plan mode. If you installed a planning extension, open
+Settings → Plan mode and choose which one the Plan button uses:
 
-When you click Plan, PiS inserts the command into the composer and does not control built-in plan mode.
+- **PiS built-in**: the mode described above.
+- **Plannotator** (`@plannotator/pi-extension`): the Plan button inserts
+  `/plannotator-plan-mode`.
+- **pi-plan-mode** (`@narumitw/pi-plan-mode`): the Plan button inserts its own
+  `/plan` command.
+
+Only the chosen implementation runs from the Plan button. Other installed
+extensions stay loaded and keep their own commands. PiS never disables or edits
+a package you installed.
 
 ## Markdown images
 

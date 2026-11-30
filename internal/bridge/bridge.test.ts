@@ -4,26 +4,46 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 type Handler = (event: any, ctx: any) => any;
 
-async function loadBridge() {
-  process.env.PIS_GUARD = "smart";
+type Execute = (params: Record<string, unknown>) => Promise<ToolResult>;
+
+interface Tool {
+  name: string;
+  execute: Execute;
+}
+
+interface ToolResult {
+  content: { type: string; text: string }[];
+  details?: { plan: string };
+  terminate?: boolean;
+}
+
+async function loadBridge(policy = "smart") {
+  process.env.PIS_GUARD = policy;
   process.env.PIS_WORKSPACE = "/tmp";
   const handlers = new Map<string, Handler>();
   const commands = new Map<string, Handler>();
+  const tools = new Map<string, Tool>();
   const activeTools: string[] = [];
   const pi = {
     registerCommand(name: string, spec: { handler: Handler }) {
       commands.set(name, spec.handler);
     },
+    registerTool(tool: { name: string; execute: (...args: unknown[]) => Promise<ToolResult> }) {
+      // pi calls execute(toolCallId, params, ...); bind the params argument.
+      tools.set(tool.name, { name: tool.name, execute: (params) => tool.execute("id", params) });
+    },
     on(name: string, handler: Handler) {
       handlers.set(name, handler);
     },
-    getActiveTools: () => ["bash", "read"],
+    getActiveTools: () => ["bash", "read", "plan_mode_complete"],
     setActiveTools: (tools: string[]) => activeTools.splice(0, activeTools.length, ...tools),
     appendEntry() {},
   };
-  const mod = await import("./bridge");
+  // The bridge reads PIS_GUARD once at import, so import a fresh instance
+  // per call: the query string defeats the module cache and resets plan state.
+  const mod = await import(`./bridge?policy=${policy}`);
   mod.default(pi as ExtensionAPI);
-  return { handlers, commands, activeTools };
+  return { handlers, commands, tools, activeTools };
 }
 
 function context(prompt: (title: string) => void) {
@@ -83,6 +103,138 @@ describe("bridge guard", () => {
 });
 
 describe("bridge plan and path rules", () => {
+  it("blocks interpreters and downloaders that would write", async () => {
+    const { handlers, commands } = await loadBridge();
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    for (const command of [
+      `python3 -c "open('f','w').write('x')"`,
+      `node -e "require('fs').writeFileSync('f','x')"`,
+      "curl -o out.txt https://example.com",
+      "find . -name '*.ts' -delete",
+      "cat a > b",
+    ]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "bash", input: { command } },
+        ctx,
+      );
+      expect(result.block).toBe(true);
+    }
+  });
+
+  it("refuses read-only commands with writing flags", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    for (const command of [
+      "sed --in-place s/a/b/ f",
+      "sort -o out.txt f",
+      "date -s 2020-01-01",
+      "git log --output=file",
+      "git branch -D main",
+      "rg --pre rm x",
+      "awk 'BEGIN{system(\"rm x\")}'",
+    ]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "bash", input: { command } },
+        ctx,
+      );
+      expect(result?.block).toBe(true);
+    }
+  });
+
+  it("keeps the completion tool active in plan mode", async () => {
+    const { activeTools, commands } = await loadBridge("off");
+    await commands.get("pis-plan")!(
+      "on",
+      context(() => {}),
+    );
+    expect(activeTools).toContain("plan_mode_complete");
+  });
+
+  it("allows read-only PowerShell cmdlets and refuses mutating ones", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    const allowed = await handlers.get("tool_call")!(
+      { toolName: "powershell", input: { command: "Get-ChildItem -Force" } },
+      ctx,
+    );
+    expect(allowed?.block).toBeUndefined();
+    const blocked = await handlers.get("tool_call")!(
+      { toolName: "powershell", input: { command: "Remove-Item x" } },
+      ctx,
+    );
+    expect(blocked?.block).toBe(true);
+  });
+
+  it("refuses fd --exec, tree -o, and git remote adds", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    for (const command of ["fd --exec touch x", "tree -o out.txt", "git remote add x t"]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "bash", input: { command } },
+        ctx,
+      );
+      expect(result?.block).toBe(true);
+    }
+    const grep = await handlers.get("tool_call")!(
+      { toolName: "bash", input: { command: "grep -o pattern f" } },
+      ctx,
+    );
+    expect(grep?.block).toBeUndefined();
+  });
+
+  it("allows read-only pipes and quoted operators", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    for (const command of [
+      'grep -n "a > b" src/x.ts',
+      'echo "use > to redirect"',
+      "git log --format=%h | head -5",
+      "sed -n 1,10p file.ts",
+      "go test ./...",
+    ]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "bash", input: { command } },
+        ctx,
+      );
+      expect(result?.block).toBeUndefined();
+    }
+  });
+
+  it("writes only the plan file", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    const plan = await handlers.get("tool_call")!(
+      { toolName: "write", input: { path: "/tmp/.pis-plan.md" } },
+      ctx,
+    );
+    expect(plan).toBeUndefined();
+    const source = await handlers.get("tool_call")!(
+      { toolName: "edit", input: { path: "/tmp/src/a.ts" } },
+      ctx,
+    );
+    expect(source.block).toBe(true);
+  });
+
+  it("records a completed plan and stops the turn", async () => {
+    const { commands, tools } = await loadBridge();
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    const tool = tools.get("plan_mode_complete");
+    if (!tool) throw new Error("plan_mode_complete was not registered");
+    const result = await tool.execute({ plan: "# Plan\n\n- step" });
+    expect(result.terminate).toBe(true);
+    expect(result.details?.plan).toContain("# Plan");
+    const empty = await tool.execute({ plan: "   " });
+    expect(empty.terminate).toBeUndefined();
+    expect(empty.content[0].text).toContain("Write the complete plan");
+  });
+
   it("blocks git push in plan mode", async () => {
     const { handlers, commands } = await loadBridge();
     const ctx = context(() => {});

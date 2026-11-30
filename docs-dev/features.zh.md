@@ -138,8 +138,12 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - Smart 检查破坏性 shell、敏感文件、工作区外路径和修改类工具。长格式 `git clean --force` 也会检查。
 - 会话 grant key 是 `工具 + 命令或路径`。
 - 拒绝调用时返回 `{ block: true, reason }`。
-- 计划模式限制活动工具，注入指令，并阻止修改类工具和常见修改 shell 命令。
+- 计划模式限制活动工具、注入指令、阻止修改类工具，并且只允许写计划文件（`PIS_PLAN_FILE`，位于应用数据目录）。
+- 检查器会去掉 `argv[0]` 的目录前缀，因此 `/usr/bin/git status` 按 `git status` 处理；它校验命令名，而不是磁盘上实际执行的二进制。
+- 计划模式的 shell 是允许列表而不是黑名单：每一段都必须以已知只读命令开头；引号内的内容按数据保留，所以 `grep "a > b"` 可以运行；未加引号的重定向、命令替换、解释器或未知程序会被拒绝。`git` 和包管理器的子命令另行检查。
+- `plan_mode_complete({ plan })` 记录计划；退出计划模式后，PiS 在发送「Implement the plan.」前询问。
 - 计划状态保存在 `pis-plan` 条目中，并在会话启动时恢复。
+- 「设置 > 计划模式」选择实现。`internal/guard/plan.go` 从 pi 的 `settings.json` 和 `node_modules` 检测 `pi-plan-mode` 与 `plannotator`；`PlanMode` 保存选择，扩展消失时回退到内置模式。
 
 测试：`internal/bridge/bridge.test.ts`。
 

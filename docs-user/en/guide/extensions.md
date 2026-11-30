@@ -129,7 +129,7 @@ PiS removes old bridge files during an upgrade. Do not load an unknown bridge by
 ## Extension conflicts
 
 - When another guard extension is present, PiS turns off built-in approvals by default.
-- When another plan command is installed, the interface uses that command.
+- When a planning extension is installed, Settings → Plan mode chooses whether the Plan button uses it or the built-in mode.
 - Extension errors appear in the session and are not dropped.
 
 ## Tool cards

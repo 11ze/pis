@@ -41,6 +41,7 @@ export interface Bootstrap {
   recents: Workspace[];
   pi: PiStatus;
   guard: GuardStatus;
+  plan: PlanStatus;
 }
 
 export interface ContextBreakdown {
@@ -224,6 +225,20 @@ export interface PiStatusChanged {
   status: PiStatus;
 }
 
+export interface PlanPackage {
+  mode: string;
+  source: string;
+}
+
+/**
+ * PlanStatus reports which plan implementation runs. An installed planning
+ * package replaces the built-in one only when the user picks it.
+ */
+export interface PlanStatus {
+  mode: string;
+  installed: PlanPackage[];
+}
+
 /** SetPreferences persists small UI preferences in one call. */
 export interface Preferences {
   showWidgets?: boolean;
@@ -237,6 +252,7 @@ export interface Preferences {
   guardDisabled?: boolean;
   guardForce?: boolean;
   piConfigHash?: string;
+  planMode?: string;
 }
 
 /** PromptRequest sends a message. */
@@ -370,6 +386,7 @@ export interface Settings {
   sendOnEnter: boolean;
   language: string;
   piConfigHash?: string;
+  planMode?: string;
 }
 
 /** Snapshot is the configuration shown in the page. */
@@ -591,6 +608,11 @@ export const Agent = {
   setModel: bind<[string, string, string], Model>("Agent.SetModel", (id: string, provider: string, model: string) => [id, provider, model]),
   /** SetName renames the current pi session. */
   setName: bind<[string, string], void>("Agent.SetName", (id: string, name: string) => [id, name]),
+  /**
+   * SetPlanDir sets where plan mode keeps its draft, one file per session.
+   * It stays outside the project so a plan never becomes a project file.
+   */
+  setPlanDir: bind<[string], void>("Agent.SetPlanDir", (dir: string) => [dir]),
   /** SetThinking switches the reasoning level. */
   setThinking: bind<[string, string], void>("Agent.SetThinking", (id: string, level: string) => [id, level]),
   /** Shutdown closes every session. */

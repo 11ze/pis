@@ -13,7 +13,7 @@ import (
 )
 
 // Version is the current settings schema version.
-const Version = 3
+const Version = 4
 
 // Theme is the application appearance.
 type Theme string
@@ -90,6 +90,9 @@ type Settings struct {
 	// PiConfigHash records the pi configuration the user confirmed. An empty
 	// value means pi's configuration was not reviewed yet.
 	PiConfigHash string `json:"piConfigHash,omitempty"`
+	// PlanMode selects the plan implementation: "pis" for the built-in mode,
+	// or a detected planning package. An empty value means "pis".
+	PlanMode string `json:"planMode,omitempty"`
 }
 
 // Permissions configures the bundled bridge guard.
@@ -160,6 +163,10 @@ func merge(def, cfg Settings) Settings {
 		// palettes arrived in version 3; older files keep the amber default.
 		if cfg.Version < 3 {
 			cfg.Palette = def.Palette
+		}
+		// planMode arrived in version 4; older files keep the built-in mode.
+		if cfg.Version < 4 {
+			cfg.PlanMode = ""
 		}
 		cfg.Version = Version
 	}

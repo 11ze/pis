@@ -118,13 +118,14 @@ The Plan button below the composer switches plan mode.
 
 In plan mode:
 
-- pi uses read-only tools.
-- PiS blocks file changes and common mutating commands.
-- The model writes a plan first.
+- pi keeps only read-only tools, and every shell command must be a known read-only command.
+- Only the plan file may be written.
+- The model finishes with `plan_mode_complete`, and PiS asks before implementation starts.
 
 Click the button again to turn plan mode off.
 
-If the project already has another plan command, the button inserts that command instead of controlling the built-in plan mode.
+If you installed a planning extension, Settings → Plan mode decides whether the
+button drives it or the built-in mode.
 
 Plan mode is not a sandbox. See [Trust, approvals, and plan mode](/guide/approvals).
 

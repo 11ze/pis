@@ -141,8 +141,12 @@ Tests: `internal/trust/trust_test.go`.
 - Smart checks destructive shell, sensitive files, outside-workspace paths, and change tools. Long-form `git clean --force` is included.
 - A session grant key is `tool + command or path`.
 - A denied call returns `{ block: true, reason }`.
-- Plan mode limits the active tool set, injects instructions, and blocks change tools and common mutating shell commands.
+- Plan mode limits the active tool set, injects instructions, blocks change tools, and allows only the plan file (`PIS_PLAN_FILE`, under the app data folder) to be written.
+- The checker strips a directory prefix from `argv[0]`, so `/usr/bin/git status` is treated as `git status`; it validates the command name, not which binary on disk runs.
+- Plan-mode shell is an allowlist, not a blacklist: each segment must start with a known read-only command, quotes are respected so `grep "a > b"` runs, and an unquoted redirect, substitution, interpreter, or unknown binary is refused. `git` and package runners are checked by subcommand.
+- `plan_mode_complete({ plan })` records the plan, and PiS asks before sending `Implement the plan.` after leaving plan mode.
 - Plan state is stored in a `pis-plan` entry and restored on session start.
+- Settings → Plan mode picks the implementation. `internal/guard/plan.go` detects `pi-plan-mode` and `plannotator` in pi `settings.json` and in `node_modules`; `PlanMode` persists the choice, and a package that disappears falls back to the built-in mode.
 
 Tests: `internal/bridge/bridge.test.ts`.
 

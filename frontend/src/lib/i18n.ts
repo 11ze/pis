@@ -183,6 +183,20 @@ const zh: Record<string, string> = {
   "Thinking level": "思考级别",
   "Use the installed /{command} command": "使用已安装的 /{command} 命令",
   "Plan mode: read-only until you approve": "计划模式：在你批准前只读",
+  "Start implementing this plan?": "开始实现这个计划？",
+  "Plan mode stops and the session runs the plan. Review it in the transcript first; Cancel keeps planning read-only.":
+    "计划模式结束，当前会话开始执行这个计划。请先在会话记录中审阅；取消则继续保持只读。",
+  "Implement plan": "实现计划",
+  "Plan mode": "计划模式",
+  "Plan mode keeps planning read-only: it may write one plan file and nothing else. Pick which implementation the Plan button uses.":
+    "计划模式让规划保持只读：它只能写一个计划文件，不能写其他文件。这里选择「计划」按钮使用哪套实现。",
+  "PiS built-in": "PiS 内置",
+  "Read-only tools, one plan file, and an approval step. Works with every pi install.":
+    "只读工具、一个计划文件和一步批准。适用于任何 pi 安装。",
+  "No planning extension found. Install pi-plan-mode or Plannotator, then reopen Settings.":
+    "未找到计划扩展。安装 pi-plan-mode 或 Plannotator 后重新打开设置。",
+  "The Plan button uses only the selected implementation. Other extensions stay installed and can still be used from their own commands.":
+    "「计划」按钮只使用所选的实现。其他扩展保持安装，仍可通过它们自己的命令使用。",
   Planning: "计划中",
   "Enter queues · Esc stops": "Enter 排队 · Esc 停止",
   "Context used": "已用上下文",

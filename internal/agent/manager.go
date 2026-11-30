@@ -28,6 +28,7 @@ type Manager struct {
 	sessions    map[string]*session
 	executable  string
 	bridgePath  string
+	planDir     string
 	guardPolicy string
 	emit        func(Event)
 	coalesce    *coalescer
@@ -60,6 +61,14 @@ func (m *Manager) SetGuardPolicy(policy string) {
 func (m *Manager) SetBridgePath(path string) {
 	m.mu.Lock()
 	m.bridgePath = path
+	m.mu.Unlock()
+}
+
+// SetPlanDir sets where plan mode keeps its draft, one file per session.
+// It stays outside the project so a plan never becomes a project file.
+func (m *Manager) SetPlanDir(dir string) {
+	m.mu.Lock()
+	m.planDir = dir
 	m.mu.Unlock()
 }
 
@@ -171,7 +180,14 @@ func (m *Manager) Start(ctx context.Context, req StartRequest) (SessionInfo, err
 	}
 	m.mu.Lock()
 	guardPolicy := m.guardPolicy
+	planDir := m.planDir
 	m.mu.Unlock()
+	planFile := filepath.Join(os.TempDir(), "pis-plan-"+id+".md")
+	if planDir != "" {
+		if err := os.MkdirAll(planDir, 0o700); err == nil {
+			planFile = filepath.Join(planDir, id+".md")
+		}
+	}
 	if guardPolicy == "" {
 		guardPolicy = "off"
 	}
@@ -180,6 +196,7 @@ func (m *Manager) Start(ctx context.Context, req StartRequest) (SessionInfo, err
 		"PIS_SESSION_ID="+id,
 		"PIS_GUARD="+guardPolicy,
 		"PIS_WORKSPACE="+cwd,
+		"PIS_PLAN_FILE="+planFile,
 	)
 
 	s := &session{info: SessionInfo{

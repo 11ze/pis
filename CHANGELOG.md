@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.18 (2026-11-30)
+
+- Plan mode now keeps its plan in one file under PiS's data folder and lets nothing else be written.
+- Replace the plan-mode shell blacklist with an allowlist: each command segment must start with a known read-only command. Interpreters, downloaders, redirects, `sed -i`, writing flags, and unknown binaries are refused; quoted text such as `grep "a > b"` now runs.
+- Add the `plan_mode_complete` tool and an approval prompt: when a plan is ready, PiS asks before leaving plan mode and sending `Implement the plan.`.
+- Detect installed planning extensions (`pi-plan-mode`, Plannotator) and let Settings → Plan mode choose which one the Plan button uses. The built-in mode stays the default, and a package that disappears falls back to it.
+- Ask for plan approval once per plan, so cancelling the prompt does not bring it back.
+
 ## 0.0.17 (2026-11-30)
 
 - Drop the sidebar New chat button above Projects; starting a chat moved into each project's hover actions.

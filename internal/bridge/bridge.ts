@@ -18,8 +18,10 @@ const POLICY = (process.env.PIS_GUARD || "off") as "off" | "smart" | "ask" | "al
 const WORKSPACE = process.env.PIS_WORKSPACE || process.cwd();
 const PLAN_STATUS = "pis:plan";
 const GUARD_STATUS = "pis:guard";
+const COMPLETE_TOOL = "plan_mode_complete";
 
 const READ_ONLY_TOOLS = new Set([
+  COMPLETE_TOOL,
   "read",
   "grep",
   "find",
@@ -34,8 +36,346 @@ const PLAN_INSTRUCTIONS = `Plan mode is active.
 
 - Do not modify files, run mutating commands, or change repository state.
 - Inspect the code with read/grep/find/ls and read-only shell commands.
-- Produce a concrete implementation plan: files to change, the approach, risks, and verification steps.
-- Stop after presenting the plan. The user will approve it before execution.`;
+- Keep a Markdown plan in the plan file; edit it as the plan develops.
+- Withhold plan_mode_complete until the plan is decision-ready.
+- After plan_mode_complete, stop. The user approves the plan before any implementation.
+
+Plan file: {PLAN_FILE}`;
+
+// PLAN_FILE is the only path plan mode may write. It lives beside the session
+// so a plan never lands in the project.
+const PLAN_FILE = process.env.PIS_PLAN_FILE || resolve(WORKSPACE, ".pis-plan.md");
+const PLAN_MAX_CHARS = 50_000;
+
+// Plan-mode shell is an allowlist: a command runs only when every segment
+// starts with a known read-only binary. Wrapping work in an interpreter,
+// a downloader, or an editor fails closed instead of needing a new rule.
+const READ_ONLY_COMMANDS: Record<string, true> = {
+  bat: true,
+  cat: true,
+  date: true,
+  df: true,
+  diff: true,
+  du: true,
+  echo: true,
+  fd: true,
+  file: true,
+  find: true,
+  git: true,
+  go: true,
+  grep: true,
+  head: true,
+  hostname: true,
+  id: true,
+  jq: true,
+  ls: true,
+  node: true,
+  npm: true,
+  pnpm: true,
+  bun: true,
+  printf: true,
+  ps: true,
+  pwd: true,
+  rg: true,
+  sed: true,
+  sort: true,
+  stat: true,
+  tail: true,
+  tree: true,
+  uname: true,
+  uniq: true,
+  wc: true,
+  which: true,
+  whoami: true,
+};
+
+// Read-only git subcommands. Anything else (commit, push, checkout, stash,
+// config) changes the repository or reads untrusted config. Flags that write
+// (`--output`, `branch -d`, `--ext-diff`) are rejected below.
+const READ_ONLY_GIT: Record<string, true> = {
+  blame: true,
+  branch: true,
+  "cat-file": true,
+  describe: true,
+  diff: true,
+  grep: true,
+  log: true,
+  "ls-files": true,
+  "ls-tree": true,
+  "merge-base": true,
+  remote: true,
+  "rev-parse": true,
+  show: true,
+  status: true,
+};
+
+/** Flags that write a file or run a program even under a read-only command. */
+const WRITING_FLAGS: Record<string, true> = {
+  "--output": true,
+  "--in-place": true,
+  "--pre": true,
+  "--ext-diff": true,
+  "--textconv": true,
+  "--upload-pack": true,
+  "--open-files-in-pager": true,
+};
+
+/** A short flag whose meaning depends on the binary. */
+const SHORT_WRITING_FLAGS: Record<string, Record<string, true>> = {
+  // grep -o prints only the match; sort -o and tree -o write a file.
+  sort: { "-o": true },
+  tree: { "-o": true },
+};
+
+// Programs that execute the string they are given. Allowing them in plan mode
+// would need a full language sandbox, so they fail closed with a clear hint.
+const PROGRAM_COMMANDS: Record<string, true> = {
+  awk: true,
+  gawk: true,
+  perl: true,
+  python: true,
+  python3: true,
+  ruby: true,
+};
+
+// Package runners may start a build, test, or typecheck; they may also write
+// caches. They are accepted because a plan needs their output, and documented
+// as a limit rather than a guarantee.
+const READ_ONLY_RUNNERS: Record<string, true> = {
+  test: true,
+  run: true,
+  exec: true,
+  check: true,
+  typecheck: true,
+  lint: true,
+  build: true,
+};
+
+// PowerShell has its own grammar: no `|` in the bash sense, cmdlets are verbs.
+// This is a small allowlist of canonical inspection cmdlets, not a parser.
+const READ_ONLY_POWERSHELL: Record<string, true> = {
+  "get-childitem": true,
+  "get-content": true,
+  "get-item": true,
+  "get-location": true,
+  "get-process": true,
+  "get-service": true,
+  "measure-object": true,
+  "out-string": true,
+  "resolve-path": true,
+  "select-string": true,
+  "sort-object": true,
+  "test-path": true,
+  "write-output": true,
+};
+
+const POWERSHELL_SEPARATORS = /[;|\n]/;
+
+/** Why a PowerShell command may not run in plan mode, or null. */
+function planPowerShellRisk(command: string): string | null {
+  const trimmed = command.trim();
+  if (!trimmed) return null;
+  if (/[`$(){}<>@#]/.test(trimmed)) return "PowerShell syntax can substitute or redirect";
+  for (const segment of trimmed.split(POWERSHELL_SEPARATORS)) {
+    const words = segment.trim().split(/\s+/).filter(Boolean);
+    const name = (words[0] ?? "").toLowerCase();
+    if (!name) continue;
+    if (name === "git") {
+      const sub = gitSubcommand(words);
+      if (!READ_ONLY_GIT[sub]) return `git ${sub || "(none)"} is not read-only`;
+      continue;
+    }
+    if (name === "gh") {
+      const sub = words.slice(1).find((w) => !w.startsWith("-")) ?? "";
+      if (!["pr", "issue", "status"].includes(sub)) return `gh ${sub || "(none)"} is not read-only`;
+      continue;
+    }
+    if (!READ_ONLY_POWERSHELL[name]) {
+      return `${words[0]} is not a read-only cmdlet in plan mode`;
+    }
+  }
+  return null;
+}
+
+const SHELL_SEPARATORS = /[;&|\n]/;
+/** Unquoted characters that run code, redirect output, or build subshells. */
+const SHELL_OPERATORS = /[<>(){}]/;
+
+/**
+ * Splits a shell command into segments. Returns null when the command
+ * contains syntax that can write files, substitute commands, or that this
+ * scanner cannot read. Quoted text is data and is left alone, so
+ * `grep "a > b"` stays readable while `cmd > out` does not.
+ */
+function shellSegments(command: string): string[] | null {
+  const out: string[] = [];
+  let current = "";
+  let quote: '"' | "'" | null = null;
+  for (let i = 0; i < command.length; i += 1) {
+    const ch = command[i]!;
+    if (quote === "'") {
+      current += ch;
+      if (ch === "'") quote = null;
+      continue;
+    }
+    if (quote === '"') {
+      current += ch;
+      if (ch === '"') quote = null;
+      else if (ch === "$" || ch === "`") return null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      current += ch;
+      continue;
+    }
+    if (ch === "`" || ch === "$") return null;
+    if (SHELL_OPERATORS.test(ch)) return null;
+    if (ch === "\\" && i + 1 < command.length) {
+      current += ch + command[i + 1]!;
+      i += 1;
+      continue;
+    }
+    if (SHELL_SEPARATORS.test(ch)) {
+      out.push(current);
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  if (quote) return null;
+  out.push(current);
+  return out.map((part) => part.trim()).filter(Boolean);
+}
+
+/** The git subcommand, skipping global options and their values. */
+function gitSubcommand(argv: string[]): string {
+  for (let i = 1; i < argv.length; i += 1) {
+    const arg = argv[i] ?? "";
+    if (arg === "-C" || arg === "-c" || arg === "--git-dir" || arg === "--work-tree") {
+      i += 1;
+      continue;
+    }
+    if (arg.startsWith("-")) continue;
+    return arg;
+  }
+  return "";
+}
+
+/** Words of one unquoted segment; null means the quoting is malformed. */
+function segmentWords(segment: string): string[] | null {
+  const words: string[] = [];
+  let word = "";
+  let quote: '"' | "'" | null = null;
+  for (let i = 0; i < segment.length; i += 1) {
+    const ch = segment[i]!;
+    if (quote) {
+      if (ch === quote) quote = null;
+      else word += ch;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      if (word) words.push(word);
+      word = "";
+      continue;
+    }
+    word += ch;
+  }
+  if (quote) return null;
+  if (word) words.push(word);
+  return words;
+}
+
+/**
+ * Why a plan-mode shell command may not run, or null when every segment is a
+ * known read-only command. Fails closed: an interpreter, a redirect, a
+ * substitution, or an unknown binary is rejected, not guessed at.
+ */
+function planShellRisk(command: string): string | null {
+  const trimmed = command.trim();
+  if (!trimmed) return null;
+  const segments = shellSegments(trimmed);
+  if (!segments) return "unbalanced quotes";
+  if (segments.length === 0) return null;
+  for (const segment of segments) {
+    const words = segmentWords(segment);
+    if (!words || words.length === 0) return `cannot parse: ${segment}`;
+    const argv = words[0] === "env" ? words.slice(1) : words;
+    const name = (argv[0] ?? "").replace(/^.*\//, "");
+    if (!READ_ONLY_COMMANDS[name]) {
+      return `${name || "command"} is not a read-only command in plan mode`;
+    }
+    if (name === "sed" && argv.some((arg) => /^-[a-z]*i/.test(arg) || arg === "--in-place")) {
+      return "sed -i edits files";
+    }
+    if (name === "date" && argv.some((arg) => arg === "-s" || arg === "--set")) {
+      return "date -s sets the clock";
+    }
+    if (PROGRAM_COMMANDS[name]) {
+      return `${name} runs the program it is given; use a shell tool that does not embed code`;
+    }
+    const writing = argv.find(
+      (arg) =>
+        WRITING_FLAGS[arg.split("=")[0] ?? ""] ||
+        SHORT_WRITING_FLAGS[name]?.[arg.split("=")[0] ?? ""],
+    );
+    if (writing) return `${name} ${writing} writes a file or runs a program`;
+    if (name === "find" && argv.some((arg) => /^-(delete|exec|execdir|ok|okdir)$/.test(arg))) {
+      return "find can delete or execute in plan mode";
+    }
+    if (name === "fd" && argv.some((arg) => /^(-x|--exec|-X|--exec-batch)$/.test(arg))) {
+      return "fd can execute a command in plan mode";
+    }
+    if (name === "tree" && argv.some((arg) => /^(-o|--output)$/.test(arg))) {
+      return "tree -o writes a file";
+    }
+    if (name === "sed" && argv.some((arg) => /^[0-9,$]*w\b/.test(arg) || /[^e]w$/.test(arg))) {
+      return "sed w writes a file";
+    }
+    if (name === "git") {
+      const sub = gitSubcommand(argv);
+      if (!READ_ONLY_GIT[sub]) return `git ${sub || "(none)"} is not read-only`;
+      if (writing) return `git ${sub} ${writing} writes`;
+      if (
+        sub === "branch" &&
+        argv.some((arg) => /^-[a-zA-Z]*[dD]/.test(arg) || arg === "--delete")
+      ) {
+        return "git branch -d deletes branches";
+      }
+      if (sub === "grep" && argv.some((arg) => arg.startsWith("-O"))) {
+        return "git grep -O runs a program";
+      }
+      if (sub === "remote") {
+        const rest = argv.slice(argv.indexOf(sub) + 1);
+        const action = rest.find((arg) => !arg.startsWith("-")) ?? "";
+        if (action && action !== "show" && action !== "get-url") {
+          return `git remote ${action} changes the repository config`;
+        }
+      }
+    }
+    if (name === "npm" || name === "pnpm" || name === "bun") {
+      const sub = argv.find((arg, index) => index > 0 && !arg.startsWith("-")) ?? "";
+      if (!READ_ONLY_RUNNERS[sub]) return `${name} ${sub || "(none)"} can change the project`;
+    }
+    if (name === "go") {
+      const sub = argv.find((arg, index) => index > 0 && !arg.startsWith("-")) ?? "";
+      if (!["test", "vet", "list", "doc", "version", "env", "build"].includes(sub)) {
+        return `go ${sub || "(none)"} is not read-only`;
+      }
+    }
+    if (name === "node") {
+      const rest = argv.slice(1);
+      if (!rest.some((arg) => arg === "--test" || arg === "-t")) {
+        return "node runs arbitrary code; use node --test";
+      }
+    }
+  }
+  return null;
+}
 
 const DANGEROUS_BASH = [
   { re: /(^|\s)(sudo|doas|su)\b/, label: "privilege escalation" },
@@ -58,14 +398,6 @@ const DANGEROUS_BASH = [
     label: "package installation",
   },
   { re: /:\s*\(\s*\)\s*\{/, label: "shell fork bomb" },
-];
-
-const MUTATING_BASH = [
-  ...DANGEROUS_BASH.map((rule) => rule.re),
-  /(^|\s)(touch|mkdir|mv|cp|rm|ln|tee|truncate)\b/,
-  /\bsed\s+-i\b/,
-  /\bgit\s+(commit|merge|rebase|cherry-pick|apply|am|tag|checkout|switch|push|stash|add|rm|mv|branch\s+-[dD])\b/,
-  /(^|[^>])>{1,2}\s*[^&\s|]+/,
 ];
 
 const SENSITIVE =
@@ -119,10 +451,12 @@ export default function (pi: ExtensionAPI) {
     return null;
   };
 
-  const isMutatingBash = (command: string) => {
-    if (!command.trim()) return false;
-    return MUTATING_BASH.some((re) => re.test(command));
+  const isPlanFile = (p: string) => {
+    if (!p) return false;
+    return resolve(WORKSPACE, expandPath(p)) === PLAN_FILE;
   };
+
+  const planInstructions = () => PLAN_INSTRUCTIONS.replace("{PLAN_FILE}", PLAN_FILE);
 
   const setPlan = (on: boolean, ctx: any, notify = true) => {
     if (on === plan) {
@@ -145,6 +479,51 @@ export default function (pi: ExtensionAPI) {
     }
     pi.appendEntry("pis-plan", { plan });
   };
+
+  pi.registerTool({
+    name: COMPLETE_TOOL,
+    label: "Complete plan",
+    description:
+      "Record the decision-ready plan. Call alone, as the last action, when the plan is complete. Never call it for exploration or a partial draft.",
+    promptSnippet: "Complete the plan once it is decision-ready",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        plan: {
+          type: "string",
+          description: "The complete Markdown plan. Omit when the plan file already holds it.",
+        },
+      },
+    },
+    execute: async (_toolCallId: string, params: Record<string, unknown>) => {
+      if (!plan) {
+        return {
+          content: [
+            { type: "text", text: "Plan mode is not active. Turn it on to complete a plan." },
+          ],
+        };
+      }
+      const raw = typeof params?.plan === "string" ? params.plan : "";
+      const body = raw.trim();
+      if (!body) {
+        return {
+          content: [{ type: "text", text: `Write the complete plan to ${PLAN_FILE} first.` }],
+        };
+      }
+      if (body.length > PLAN_MAX_CHARS) {
+        return {
+          content: [{ type: "text", text: `The plan exceeds ${PLAN_MAX_CHARS} characters.` }],
+        };
+      }
+      pi.appendEntry("pis-plan-ready", { plan: body });
+      return {
+        content: [{ type: "text", text: "Plan recorded. PiS asks the user to approve it." }],
+        details: { plan: body },
+        terminate: true,
+      };
+    },
+  });
 
   pi.registerCommand("pis-navigate", {
     description: "Internal: move within the session tree (used by PiS)",
@@ -184,31 +563,38 @@ export default function (pi: ExtensionAPI) {
     if (!plan) return;
     const options = event.systemPromptOptions;
     if (options?.sections && typeof options.sections === "object") {
-      options.sections = { ...options.sections, "pis-plan": PLAN_INSTRUCTIONS };
+      options.sections = { ...options.sections, "pis-plan": planInstructions() };
       return;
     }
     return {
-      systemPrompt: `${event.systemPrompt}\n\n<pis-plan>\n${PLAN_INSTRUCTIONS}\n</pis-plan>`,
+      systemPrompt: `${event.systemPrompt}\n\n<pis-plan>\n${planInstructions()}\n</pis-plan>`,
     };
   });
 
   pi.on("tool_call", async (event: any, ctx: any) => {
     const name = String(event.toolName ?? "");
     const input = (event.input ?? {}) as Record<string, unknown>;
-    if (name === "bash" || name === "powershell") {
-      const command = typeof input.command === "string" ? input.command : "";
-      if (plan && isMutatingBash(command)) {
-        return {
-          block: true,
-          reason:
-            "Plan mode: mutating shell commands are blocked. Present a plan or turn plan mode off.",
-        };
+    if (plan) {
+      if (name === "bash" || name === "powershell") {
+        const command = typeof input.command === "string" ? input.command : "";
+        const risk = name === "powershell" ? planPowerShellRisk(command) : planShellRisk(command);
+        if (risk) {
+          return {
+            block: true,
+            reason: `Plan mode: ${risk}. Explore with read-only commands, or turn plan mode off.`,
+          };
+        }
+      } else if (name === "edit" || name === "write" || name === "multi_edit") {
+        const path = typeof input.path === "string" ? input.path : "";
+        if (!isPlanFile(path)) {
+          return {
+            block: true,
+            reason: `Plan mode: the only writable file is ${PLAN_FILE}. Keep the plan there, or turn plan mode off.`,
+          };
+        }
+      } else if (name === COMPLETE_TOOL) {
+        return;
       }
-    } else if (plan && (name === "edit" || name === "write" || name === "multi_edit")) {
-      return {
-        block: true,
-        reason: "Plan mode: file edits are blocked. Present a plan or turn plan mode off.",
-      };
     }
 
     if (POLICY === "off" || POLICY === "allow") return;

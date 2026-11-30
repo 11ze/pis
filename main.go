@@ -49,6 +49,8 @@ func main() {
 	} else {
 		log.Printf("pis: bridge extension: %v", err)
 	}
+	// Plan drafts live beside the app data, never in the project.
+	mgr.SetPlanDir(filepath.Join(dataDir, "plans"))
 	guardPolicy := app.EffectiveGuardPolicy(store.Snapshot(), guard.Detected(sessions.AgentDir()))
 	if mygo.IsDev() {
 		if override := os.Getenv("PIS_GUARD_OVERRIDE"); override != "" {

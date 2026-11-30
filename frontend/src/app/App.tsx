@@ -95,6 +95,7 @@ export function App() {
   const [deleteTargets, setDeleteTargets] = useState<string[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [projectDelete, setProjectDelete] = useState<Workspace | null>(null);
+  const [planApproval, setPlanApproval] = useState<{ key: string; plan: string } | null>(null);
   const [trustInfo, setTrustInfo] = useState<TrustInfo | null>(null);
   const trustResolver = useRef<((choice: { decided: boolean; trusted: boolean }) => void) | null>(
     null,
@@ -150,6 +151,57 @@ export function App() {
     () => (active ? buildTranscript(active.entries, active.live, active.runs) : []),
     [active],
   );
+
+  // A completed plan is a hard boundary: PiS asks before anything runs it. It
+  // asks once per plan: a cancelled prompt must not return on the next event,
+  // and a plan that is already in the transcript when a chat opens is history.
+  const completedPlan = useMemo(() => {
+    // A paired tool result lives inside the assistant item's blocks; only an
+    // unpaired one becomes a top-level tool item.
+    const consider = (block: { name: string; id: string; result?: { details?: unknown } }) => {
+      if (block.name !== "plan_mode_complete") return null;
+      const details = block.result?.details;
+      if (!details || typeof details !== "object" || !("plan" in details)) return null;
+      const plan = details.plan;
+      return typeof plan === "string" && plan.trim()
+        ? { id: `${activeKey}:${block.id}`, plan }
+        : null;
+    };
+    for (let i = items.length - 1; i >= 0; i -= 1) {
+      const item = items[i];
+      if (!item) continue;
+      if (item.kind === "tool") {
+        const found = consider(item.tool);
+        if (found) return found;
+        continue;
+      }
+      if (item.kind !== "assistant") continue;
+      for (let j = item.blocks.length - 1; j >= 0; j -= 1) {
+        const block = item.blocks[j];
+        if (block?.kind !== "tool") continue;
+        const found = consider(block);
+        if (found) return found;
+      }
+    }
+    return null;
+  }, [items, activeKey]);
+
+  const askedPlans = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!completedPlan) return;
+    if (askedPlans.current.has(completedPlan.id)) return;
+    askedPlans.current.add(completedPlan.id);
+    setPlanApproval({ key: completedPlan.id, plan: completedPlan.plan });
+  }, [completedPlan]);
+
+  // A plan that finished before this visit is history, not a new decision:
+  // mark the current one as seen when the chat changes, so returning to a chat
+  // does not re-open a prompt the user already answered.
+  useEffect(() => {
+    if (completedPlan) askedPlans.current.add(completedPlan.id);
+    // Runs on chat switch only; a new plan in the same chat still prompts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey]);
 
   const load = useCallback(async () => {
     try {
@@ -1259,7 +1311,12 @@ export function App() {
               }}
               planMode={active?.statuses["pis:plan"] === "plan"}
               externalPlanCommand={
-                active?.commands.find((c) => /^plan(-mode)?$/i.test(c.name))?.name
+                boot.plan?.mode === "pis" || !boot.plan
+                  ? undefined
+                  : boot.plan.mode === "plannotator"
+                    ? (active?.commands.find((c) => c.name === "plannotator-plan-mode")?.name ??
+                      "plannotator-plan-mode")
+                    : (active?.commands.find((c) => /^plan(-mode)?$/i.test(c.name))?.name ?? "plan")
               }
               sendOnEnter={boot.settings.sendOnEnter}
               onTogglePlan={() => {
@@ -1448,6 +1505,34 @@ export function App() {
           const target = projectDelete;
           setProjectDelete(null);
           if (target) await handleRemoveProject(target);
+        }}
+      />
+      <ConfirmDialog
+        open={planApproval !== null}
+        onOpenChange={(next) => {
+          if (!next) setPlanApproval(null);
+        }}
+        title={t("Start implementing this plan?")}
+        message={t(
+          "Plan mode stops and the session runs the plan. Review it in the transcript first; Cancel keeps planning read-only.",
+        )}
+        confirmLabel={t("Implement plan")}
+        onConfirm={async () => {
+          const target = planApproval;
+          setPlanApproval(null);
+          if (!target) return;
+          const key = useChat.getState().activeKey;
+          if (!key) return;
+          const session = useChat.getState().sessions[key];
+          try {
+            // Leave plan mode first: the guard blocks writes while it is on.
+            if (session?.appId && session.statuses["pis:plan"] === "plan") {
+              await api.prompt({ sessionId: session.appId, message: "/pis-plan off" });
+            }
+            await useChat.getState().send(key, "Implement the plan.");
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : String(err));
+          }
         }}
       />
       <SessionTreeDialog

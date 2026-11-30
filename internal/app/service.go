@@ -55,6 +55,14 @@ type Bootstrap struct {
 	Recents    []Workspace       `json:"recents"`
 	Pi         PiStatus          `json:"pi"`
 	Guard      GuardStatus       `json:"guard"`
+	Plan       PlanStatus        `json:"plan"`
+}
+
+// PlanStatus reports which plan implementation runs. An installed planning
+// package replaces the built-in one only when the user picks it.
+type PlanStatus struct {
+	Mode      string              `json:"mode"`
+	Installed []guard.PlanPackage `json:"installed"`
 }
 
 // GuardStatus describes the approval extension state.
@@ -113,7 +121,32 @@ func (s *Service) Bootstrap() Bootstrap {
 		Recents:    recents(cfg),
 		Pi:         s.piStatus(),
 		Guard:      s.guardStatus(cfg),
+		Plan:       s.planStatus(cfg),
 	}
+}
+
+// planStatus resolves the plan implementation. Pis is the default; an
+// installed package wins only after the user selects it in settings.
+func (s *Service) planStatus(cfg settings.Settings) PlanStatus {
+	installed := guard.PlanPackages(sessions.AgentDir(), cfg.LastWorkspace, cfg.Trust[cfg.LastWorkspace] == settings.TrustTrusted)
+	mode := cfg.PlanMode
+	if mode == "" || mode == guard.PlanModePis {
+		mode = guard.PlanModePis
+	} else {
+		found := false
+		for _, pkg := range installed {
+			if pkg.Mode == mode {
+				found = true
+				break
+			}
+		}
+		// A selected package that disappeared falls back to the built-in mode
+		// instead of leaving the Plan button inert.
+		if !found {
+			mode = guard.PlanModePis
+		}
+	}
+	return PlanStatus{Mode: mode, Installed: installed}
 }
 
 func (s *Service) guardStatus(cfg settings.Settings) GuardStatus {
@@ -297,6 +330,7 @@ type Preferences struct {
 	GuardDisabled *bool   `json:"guardDisabled,omitempty"`
 	GuardForce    *bool   `json:"guardForce,omitempty"`
 	PiConfigHash  *string `json:"piConfigHash,omitempty"`
+	PlanMode      *string `json:"planMode,omitempty"`
 }
 
 // SetPreferences applies non-nil preference fields.
@@ -346,6 +380,13 @@ func (s *Service) SetPreferences(p Preferences) error {
 		}
 		if p.PiConfigHash != nil {
 			c.PiConfigHash = *p.PiConfigHash
+		}
+		if p.PlanMode != nil {
+			mode := *p.PlanMode
+			if mode != "" && mode != guard.PlanModePis && mode != guard.PlanModePlannotator && mode != guard.PlanModePiPlan {
+				return fmt.Errorf("unknown plan mode %q", mode)
+			}
+			c.PlanMode = mode
 		}
 		return nil
 	})
