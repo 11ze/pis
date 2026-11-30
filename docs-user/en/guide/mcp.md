@@ -36,7 +36,10 @@ The Pi configuration dialog shows the configured servers. Its Open MCP
 servers button opens the same dialog. It shows user servers without a project.
 A project server is marked not loaded until you trust the project.
 
-The dialog needs a current project. Without a project, it asks you to open one.
+Without a project, the dialog manages user-level servers only. The
+Project-local option is hidden, and Add server writes to the user `mcp.json`.
+With a project open, the project-local option appears and project servers are
+listed.
 
 ## View servers
 

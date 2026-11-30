@@ -172,6 +172,8 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - `Remove` 从所选文件删除条目。
 - `writeConfig` 保留未知顶层字段，并原子写入。
 
+`MCPDialog` 接受空工作区。没有项目时，它列出用户级条目，可添加和删除用户级条目，并隐藏项目本地选项。
+
 测试：`internal/mcp/mcp_test.go`。
 
 ## 扩展与对话框
@@ -200,7 +202,7 @@ pi 发送 `extension_ui_request` 记录。Go 把它们作为 `extension-ui` 事�
 - 摘要读取按路径、cwd、mtime 和 size 缓存。
 - `List` 按文件头 cwd 过滤共享会话目录。
 
-`CommandPalette` 防抖 180 ms，合并命令动作和会话命中。
+`CommandPalette` 防抖 180 ms，合并命令动作和会话命中。输入时立即清空上一次的命中；搜索仍在进行时，Enter 不执行会话命中，因此快速改词不会打开旧结果。
 
 测试：`internal/sessions/sessions_test.go`。
 

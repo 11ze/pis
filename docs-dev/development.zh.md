@@ -87,6 +87,8 @@ bun run check
 | `PIS_GUARD_OVERRIDE` | 开发模式强制审批策略：`off`、`smart`、`ask`、`allow` |
 | `PIS_INTEGRATION` | 设为 `1` 时运行真实 pi 集成测试 |
 
+`PIS_OPEN_SESSION` 也会跳过该次启动的「上次会话」恢复，只打开深链指定的会话。
+
 除 `PIS_PI` 和测试变量外，其余变量只在开发模式生效。不得把这些变量写进用户指南。
 
 ## 修改 Go 服务

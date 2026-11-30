@@ -92,7 +92,7 @@ Icons:
 - Markdown uses Streamdown with code, math, CJK, and Mermaid plugins. The plugins own loading and errors; app CSS only aligns container tokens.
 - Prompt, approval, and settings dialogs share one visual language.
 - Right panel tabs: Changes, Files, Plan, Agents. Plan is a quiet checklist with completed items struck through and the active item marked "now". It reads pi todo state.
-- MCP and worktree managers are dialogs, not new top-level pages. They show source (`user` / `project`) and put destructive actions behind confirmation.
+- MCP and worktree managers are dialogs, not new top-level pages. They show source (`user` / `project`) and put destructive actions behind confirmation. The MCP dialog works without a project: it lists and edits user servers and hides the project-local option.
 - Per-file revert is a hover action with a danger confirmation. It is never the default action.
 
 ## Settings

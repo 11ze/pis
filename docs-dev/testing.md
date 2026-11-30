@@ -131,7 +131,8 @@ Use real pi and a real project. Check:
 - Pi configuration tab: current defaults, providers, skills, extensions, packages, MCP, and pi file paths. Edits write pi's files; stored keys stay hidden. The launch dialog still confirms a changed configuration.
 - Chats: single delete from the row and multi-select bulk delete; both move files to Trash.
 - Composer: send a text file with no prompt text and receive the file block in the transcript.
-- MCP: add, enable, remove, reload session.
+- MCP: add, enable, remove, reload session. Manage user-level servers without a project.
+- Command palette: a fast query change does not open an old session hit.
 - Worktrees: create, open, remove, dirty worktree second confirmation.
 - Extension dialogs, statuses, and widgets.
 - Settings: theme mode, all four palettes, language, font size, send key, notifications. Appearance and Notifications are separate sections; there is no standalone Providers page.
@@ -227,6 +228,14 @@ The budget is not an automated test. When you measure, record:
 - Cold or warm cache.
 - Command.
 - Result.
+
+## 0.0.14 checks
+
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 28, frontend and docs builds).
+- Real desktop app with a fresh home directory: no project open, Manage MCP servers… shows user servers, adds a user-level server, and hides the Project-local option.
+- Real desktop app with `PIS_OPEN_SESSION`: only the deep-linked session opens; the last-session restore does not add a second session.
+- Browser preview: a stale command-palette session hit is cleared on the next keystroke, and Enter during the debounce leaves the palette open.
+- Release: see the 0.0.14 release record when published.
 
 ## 0.0.13 checks
 

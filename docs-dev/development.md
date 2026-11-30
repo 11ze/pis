@@ -87,6 +87,8 @@ These variables are for development and debugging:
 | `PIS_GUARD_OVERRIDE` | Force the approval policy: `off`, `smart`, `ask`, or `allow` |
 | `PIS_INTEGRATION` | Set to `1` to run the real pi integration test |
 
+`PIS_OPEN_SESSION` also suppresses the last-session restore for that launch, so the deep-linked session is the only one that opens.
+
 Except for `PIS_PI` and the test variable, these variables work only in development mode. Do not put them in the user guide.
 
 ## Change a Go service

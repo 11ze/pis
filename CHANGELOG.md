@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.14 (2026-11-30)
+
+- Opening a deep-linked session no longer restores the last session at the same launch.
+- Clear command-palette session hits on every query change and ignore a stale session hit while its search is running.
+- Manage user-level MCP servers without a project; the dialog hides the project-local option and writes to the user `mcp.json`.
+
 ## 0.0.13 (2026-11-29)
 
 - Keep a corrupt `settings.json` as `settings.json.corrupt-<timestamp>` before the next save writes defaults.

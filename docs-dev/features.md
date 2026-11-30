@@ -175,6 +175,8 @@ Tests: `internal/piconf/piconf_test.go`.
 - `Remove` deletes the entry from the selected file.
 - `writeConfig` keeps unknown top-level keys and writes atomically.
 
+`MCPDialog` accepts an empty workspace. Without a project, it lists user entries, adds and removes user-level entries, and hides the project-local option.
+
 Tests: `internal/mcp/mcp_test.go`.
 
 ## Extensions and dialogs
@@ -203,7 +205,7 @@ Tests: `frontend/src/store/chat.test.ts`.
 - Summary reads cache by path, cwd, mtime, and size.
 - `List` filters a shared session directory by the header cwd.
 
-`CommandPalette` debounces queries by 180 ms and merges command actions with session hits.
+`CommandPalette` debounces queries by 180 ms and merges command actions with session hits. Typing clears the previous hits at once, and Enter ignores a session hit while its search is still running, so a fast query change cannot open an old result.
 
 Tests: `internal/sessions/sessions_test.go`.
 
