@@ -69,8 +69,9 @@ Every risky path has a test or a manual check: session parsing, streaming, appro
 | `0.0.14` | Deep-link restore guard, command-palette stale hit guard, user-level MCP without a project |
 | `0.0.15` | Session content guards, error boundary, right-panel reset, trusted sessionDir, bounded list scan, trust canonicalization, 17033 dev port |
 | `0.0.16` | Virtualized session tree, measured rows, capped indentation |
+| `0.0.17` | Sidebar project actions, aligned search, full project name, equal-height config buttons, Git subdirectory diff, bounded search |
 
-The `0.0.3` tag was never published as a GitHub release. `0.0.16` is the current public release and latest.
+The `0.0.3` tag was never published as a GitHub release. `0.0.17` is the current public release and latest.
 
 ## Current state
 

@@ -229,6 +229,18 @@ The budget is not an automated test. When you measure, record:
 - Command.
 - Result.
 
+## 0.0.17 checks
+
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 29, frontend and docs builds).
+- Browser preview on port 17033: project hover shows New chat, Select chats, and Remove project; the remove dialog names the project; select mode scopes checkboxes to one project; the search field, Projects label, and rows share the same left and right edges.
+- Keyboard: Tab from a project name reaches the New chat button, and the action group becomes visible through `focus-within`.
+- Preview settings: Add skill path, Add extension path, and Add package measure 32 px, equal to their inputs.
+- Real desktop app from `bun run dev` on port 17033: the sidebar renders the same layout, and `PIS_OPEN` added a temporary project that the sidebar showed.
+- `go test ./internal/app ./internal/gitx ./internal/sessions`: pass, including the Git subdirectory diff and revert case, the search byte budget, and a rename past the 4 MB title-scan limit.
+- Release workflow `46400445159` passed. Draft `v0.0.17` had 23 assets and no delta files. The arm64 DMG is 7,286,784 bytes.
+- Release `v0.0.17` is published as latest. `publishedAt` is 2026-11-30T10:36:37Z.
+- Update from 0.0.16: skipped. No installed previous version in this environment.
+
 ## 0.0.16 checks
 
 - `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 29, frontend and docs builds).
