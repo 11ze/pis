@@ -229,6 +229,15 @@ The budget is not an automated test. When you measure, record:
 - Command.
 - Result.
 
+## 0.0.15 checks
+
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 29, frontend and docs builds).
+- `go test ./internal/...`: pass, including trusted `sessionDir`, canonical trust paths, and bounded session listing.
+- `bun run test:bridge`: 6 pass, including long-form `git clean --force`.
+- Browser preview on port 17033: right panel opens, the refresh tooltip uses the shared Tooltip, and the new port serves the app.
+- Real desktop app started from `bun run dev` on port 17033 and loaded the pi configuration dialog and project tree.
+- Release: see the 0.0.15 release record when published.
+
 ## 0.0.14 checks
 
 - `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 28, frontend and docs builds).

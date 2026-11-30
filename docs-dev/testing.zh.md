@@ -229,6 +229,15 @@ bun run dev:web
 - 测量命令。
 - 结果。
 
+## 0.0.15 检查
+
+- `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 29、前端和文档构建）。
+- `go test ./internal/...`：通过，包括受信 `sessionDir`、信任路径规范化和会话列表扫描上限。
+- `bun run test:bridge`：6 项通过，包括长格式 `git clean --force`。
+- 17033 端口的浏览器预览：右侧面板打开，刷新提示使用共享 Tooltip，新端口正常提供应用。
+- 从 `bun run dev` 启动的真实桌面应用使用 17033 端口，并加载 pi 配置对话框和项目树。
+- 发布：发布后见 0.0.15 发布记录。
+
 ## 0.0.14 检查
 
 - `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 28、前端和文档构建）。

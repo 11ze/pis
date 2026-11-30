@@ -2,6 +2,21 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.15 (2026-11-30)
+
+- Ignore malformed session message content and add an error boundary so one bad entry cannot blank the window.
+- Clear the changes panel and its open dialogs when the workspace changes, so stale rows cannot target the new project.
+- Use a project `sessionDir` only after the project is trusted.
+- Keep the active chat from overriding a newly opened project; load up to 80 chats per project.
+- Scan only the newest session files up to the requested limit.
+- Canonicalize trust paths so symlinked projects keep their trust decision.
+- Report model, thinking, and auto-compaction failures instead of dropping them silently.
+- Allow `mailto:` links and report external-open failures.
+- Match long-form `git clean --force` in Smart approvals.
+- Use shared tooltips for the remaining icon buttons, bound the closed-session set, and cache date formatters.
+- Remove the unused `RemoveRecent` IPC path.
+- Change the development server default port to 17033.
+
 ## 0.0.14 (2026-11-30)
 
 - Opening a deep-linked session no longer restores the last session at the same launch.

@@ -26,7 +26,7 @@ manager 把 app id 映射到进程。进程持有 stdin、stdout、stderr、等�
 
 `Sidebar` 以可展开的树节点显示项目。每个节点列出该项目的活动会话和最近会话。对话行有垃圾桶图标，用于删除单个对话。「选择对话」把行变为复选框，并显示批量删除操作。
 
-侧边栏搜索匹配项目名、项目路径和对话标题。项目名匹配时显示该项目全部对话；只有对话匹配时显示该项目和匹配的对话。`App.tsx` 并行读取每个最近项目最多 20 个会话，并在项目列表或打开会话的路径变化时刷新。
+侧边栏搜索匹配项目名、项目路径和对话标题。项目名匹配时显示该项目全部对话；只有对话匹配时显示该项目和匹配的对话。`App.tsx` 并行读取每个最近项目最多 80 个会话，并在项目列表或打开会话的路径变化时刷新。`sessions.List` 先读取文件元数据，按时间从新到旧排序，只扫描到请求的上限。
 
 `App.tsx` 为所有目标路径打开一个确认框。它用 `Agent.Close` 关闭每个活动会话，再调用 `Sessions.Delete` 删除文件。`Sessions.Delete` 把文件移到系统废纸篓；项目文件不受影响。
 
@@ -55,7 +55,7 @@ pi 把 token 增量作为 `message_update` 事件发送。Go coalescer 按会话
 - 实时助手块。
 - 工具运行记录。
 
-工具调用和工具结果按 id 配对。孤立工具结果单独成行。压缩摘要和分支摘要显示为分隔行。扩展 `custom_message` 按顶层 `content` 渲染；旧的 `{role, content}` 对象也支持。`background-task-notification` 条目显示为紧凑提示，包含任务名、状态、错误和退出码，不再显示原始 XML。
+工具调用和工具结果按 id 配对。孤立工具结果单独成行。压缩摘要和分支摘要显示为分隔行。扩展 `custom_message` 按顶层 `content` 渲染；旧的 `{role, content}` 对象也支持。`background-task-notification` 条目显示为紧凑提示，包含任务名、状态、错误和退出码，不再显示原始 XML。无法解析的消息内容会被忽略；错误边界防止一次渲染错误让整个窗口变空。
 
 `SessionTranscript` 使用 TanStack Virtual。它渲染可见区域和 overscan，测量动态行，并在读者停留在底部时固定视口。
 
@@ -116,6 +116,7 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - 排除用户自己的 `~/.agents/skills`。
 - 先读 PiS 保存的决定，再读最近的 pi `trust.json` 记录。
 - 未决定的项目显示信任对话框。
+- 项目 `sessionDir` 只在信任项目后使用；未信任项目使用用户级和标准 pi 会话目录。
 
 信任的项目用 `--approve` 启动 pi。PiS 从不写入 pi 的信任文件。
 
@@ -126,7 +127,7 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 `internal/bridge/bridge.ts` 在 pi 进程内运行。
 
 - `tool_call` 处理程序检查策略和工具输入。
-- Smart 检查破坏性 shell、敏感文件、工作区外路径和修改类工具。
+- Smart 检查破坏性 shell、敏感文件、工作区外路径和修改类工具。长格式 `git clean --force` 也会检查。
 - 会话 grant key 是 `工具 + 命令或路径`。
 - 拒绝调用时返回 `{ block: true, reason }`。
 - 计划模式限制活动工具，注入指令，并阻止修改类工具和常见修改 shell 命令。

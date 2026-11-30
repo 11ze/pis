@@ -67,8 +67,9 @@ Every risky path has a test or a manual check: session parsing, streaming, appro
 | `0.0.12` | Sidebar project tree and search, split notifications, pi-loaded sign-in providers, combobox field search, skills and MCP links |
 | `0.0.13` | Corrupt settings backup, attachment-only send, safe session close during start |
 | `0.0.14` | Deep-link restore guard, command-palette stale hit guard, user-level MCP without a project |
+| `0.0.15` | Session content guards, error boundary, right-panel reset, trusted sessionDir, bounded list scan, trust canonicalization, 17033 dev port |
 
-The `0.0.3` tag was never published as a GitHub release. `0.0.14` is the current public release and latest.
+The `0.0.3` tag was never published as a GitHub release. `0.0.15` is the current public release and latest.
 
 ## Current state
 

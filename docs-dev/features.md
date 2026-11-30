@@ -26,7 +26,7 @@ Tests: `internal/agent/manager_integration_test.go` (opt-in real pi), `internal/
 
 `Sidebar` shows projects as expandable tree nodes. Each node lists its live and recent sessions. A chat row has a trash icon for single deletion. Select chats turns rows into checkboxes and shows a bulk delete action.
 
-The sidebar search matches project names, project paths, and chat titles. A project match shows all its chats; a chat-only match shows the project with the matching chats. `App.tsx` loads up to 20 sessions per recent project in parallel and refreshes them when the project list or open session paths change.
+The sidebar search matches project names, project paths, and chat titles. A project match shows all its chats; a chat-only match shows the project with the matching chats. `App.tsx` loads up to 80 sessions per recent project in parallel and refreshes them when the project list or open session paths change. `sessions.List` reads file metadata first, sorts newest first, and scans only until the requested limit is full.
 
 `App.tsx` opens one confirmation for all target paths. It closes each live session with `Agent.Close`, then calls `Sessions.Delete` for the file. `Sessions.Delete` moves the file to the system Trash; project files are untouched.
 
@@ -55,7 +55,7 @@ Tests: `internal/agent/coalesce_test.go`, `frontend/src/lib/transcript.test.ts`,
 - Live assistant blocks.
 - Tool runs.
 
-It pairs tool calls with tool results by id. An orphan tool result becomes its own row. Compaction and branch summaries become separators. Extension `custom_message` entries render from top-level `content`; a legacy `{role, content}` object also works. A `background-task-notification` entry becomes a compact notice with the task name, status, error, and exit code instead of raw XML.
+It pairs tool calls with tool results by id. An orphan tool result becomes its own row. Compaction and branch summaries become separators. Extension `custom_message` entries render from top-level `content`; a legacy `{role, content}` object also works. A `background-task-notification` entry becomes a compact notice with the task name, status, error, and exit code instead of raw XML. Malformed message content is ignored, and an error boundary keeps one render failure from blanking the window.
 
 `SessionTranscript` uses TanStack Virtual. It renders the visible area and overscan, measures dynamic rows, and keeps the viewport pinned while the reader stays at the bottom.
 
@@ -119,6 +119,7 @@ Tests: `frontend/src/store/chat.test.ts`, `internal/files/files_test.go`, `inter
 - It excludes the user's own `~/.agents/skills`.
 - It reads the saved PiS decision, then the nearest pi `trust.json` record.
 - An undecided project shows the trust dialog.
+- A project `sessionDir` is used only after the project is trusted; untrusted projects use the user and standard pi session directories.
 
 A trusted project starts pi with `--approve`. PiS never writes the pi trust file.
 
@@ -129,7 +130,7 @@ Tests: `internal/trust/trust_test.go`.
 `internal/bridge/bridge.ts` runs inside pi.
 
 - The `tool_call` handler checks the policy and the tool input.
-- Smart checks destructive shell, sensitive files, outside-workspace paths, and change tools.
+- Smart checks destructive shell, sensitive files, outside-workspace paths, and change tools. Long-form `git clean --force` is included.
 - A session grant key is `tool + command or path`.
 - A denied call returns `{ block: true, reason }`.
 - Plan mode limits the active tool set, injects instructions, and blocks change tools and common mutating shell commands.
