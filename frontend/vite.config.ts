@@ -13,7 +13,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: 17033,
     strictPort: true,
     // The mygo dev app and packaged builds are not page sources.
     watch: { ignored: ["**/.mygo/**", "**/build/**", "**/dist/**"] },

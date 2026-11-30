@@ -33,7 +33,7 @@ To debug only the Web UI:
 bun run dev:web
 ```
 
-Open `http://localhost:5173`. Browser mode uses mock data and a mock chat stream. It does not connect to pi.
+Open `http://localhost:17033`. Browser mode uses mock data and a mock chat stream. It does not connect to pi.
 
 ## Commands
 

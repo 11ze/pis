@@ -28,7 +28,7 @@ export default defineConfig({
         },
       }
     : {}),
-  devUrl: "http://localhost:5173",
+  devUrl: "http://localhost:17033",
   devCommand: "bun run dev:web",
   buildCommand: "bun run build:web",
   frontendDist: "frontend/dist",

@@ -142,7 +142,7 @@ skills，以及 guard/status 扩展。注册我们自己的版本会遮蔽它们
 **规则。** 从 `get_commands` 和包列表检测已知 guard 包和命令；存在时默认关闭我们的 guard；说明当前启用的是哪个 guard。
 
 ### P-033：mygo dev 和单独的 Vite 服务器抢端口
-**背景。** 先运行 `bun run dev:web` 做浏览器 QA，再运行 `mygo dev`，mygo 的开发服务器会因为 `Port 5173 is already in use` 启动失败，不过应用仍会加载已有的服务器。
+**背景。** 先运行 `bun run dev:web` 做浏览器 QA，再运行 `mygo dev`，mygo 的开发服务器会因为 `Port 17033 is already in use` 启动失败，不过应用仍会加载已有的服务器。
 **规则。** 运行 `mygo dev` 前停掉独立的 Vite 服务器，或为该次运行设置不同的 `devUrl`/端口。记录应用实际加载的是哪个服务器。
 
 ### P-034：即发即忘的扩展 UI 不是阻塞项

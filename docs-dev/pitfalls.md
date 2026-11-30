@@ -201,7 +201,7 @@ list; default our guard off when one is present; state which guard is active.
 
 ### P-033 — mygo dev and a separate Vite server fight for the port
 **Context.** Running `bun run dev:web` for browser QA and then `mygo dev` makes
-mygo's dev server fail with `Port 5173 is already in use`, though the app still
+mygo's dev server fail with `Port 17033 is already in use`, though the app still
 loads the existing server.
 **Rule.** Stop the standalone Vite server before `mygo dev`, or set a different
 `devUrl`/port for the run. Record which server the app is actually loading.

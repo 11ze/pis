@@ -33,7 +33,7 @@ bun run dev
 bun run dev:web
 ```
 
-打开 `http://localhost:5173`。浏览器模式使用 mock 数据和 mock 聊天流，不连接 pi。
+打开 `http://localhost:17033`。浏览器模式使用 mock 数据和 mock 聊天流，不连接 pi。
 
 ## 常用命令
 
