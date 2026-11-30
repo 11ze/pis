@@ -53,6 +53,8 @@ export function ModelPickerDialog({
     setBusy(model.id);
     try {
       await onChooseModel(model);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(null);
     }
@@ -93,7 +95,6 @@ export function ModelPickerDialog({
               }}
               className="flex size-6 items-center justify-center rounded text-faint hover:bg-surface-2 hover:text-fg disabled:opacity-50"
               aria-label={t("Refresh models")}
-              title={t("Refresh models")}
             >
               <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
             </button>
@@ -164,7 +165,11 @@ export function ModelPickerDialog({
                     key={level}
                     type="button"
                     disabled={!session?.model?.reasoning}
-                    onClick={() => void onChooseThinking(level)}
+                    onClick={() =>
+                      void onChooseThinking(level).catch((err) =>
+                        toast.error(err instanceof Error ? err.message : String(err)),
+                      )
+                    }
                     className={cn(
                       "h-6 rounded-md border px-2 text-micro capitalize transition-colors disabled:opacity-40",
                       session?.thinking === level
@@ -178,7 +183,11 @@ export function ModelPickerDialog({
               </div>
               <CheckboxField
                 checked={session?.autoCompaction ?? true}
-                onCheckedChange={(checked) => void onToggleAutoCompaction(checked)}
+                onCheckedChange={(checked) =>
+                  void onToggleAutoCompaction(checked).catch((err) =>
+                    toast.error(err instanceof Error ? err.message : String(err)),
+                  )
+                }
                 className="ml-auto flex items-center gap-1.5 text-micro text-subtle"
                 ariaLabel={t("Auto-compact")}
               >

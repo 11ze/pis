@@ -507,12 +507,10 @@ export const Desktop = {
    * platform, but are bounded here so a long session name cannot bloat state.
    */
   notify: bind<[string, string, string], void>("Desktop.Notify", (id: string, title: string, body: string) => [id, title, body]),
-  /** OpenExternal opens an http(s) URL in the browser. */
+  /** OpenExternal opens an http(s) or mailto URL with the system handler. */
   openExternal: bind<[string], void>("Desktop.OpenExternal", (raw: string) => [raw]),
   /** OpenProject validates and records a workspace. */
   openProject: bind<[string], Workspace>("Desktop.OpenProject", (path: string) => [path]),
-  /** RemoveRecent forgets a workspace without deleting any files. */
-  removeRecent: bind<[string], void>("Desktop.RemoveRecent", (path: string) => [path]),
   /**
    * Reveal shows a path in the file manager. It never opens the file with its
    * default application, which could execute a script or app bundle.

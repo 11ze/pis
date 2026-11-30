@@ -56,6 +56,19 @@ describe("bridge guard", () => {
     expect(result).toEqual({ block: true, reason: "Denied by the user." });
   });
 
+  it("asks before long-form forced git clean", async () => {
+    const { handlers } = await loadBridge();
+    let prompt = "";
+    const result = await handlers.get("tool_call")!(
+      { toolName: "bash", input: { command: "git clean --force -d" } },
+      context((title) => {
+        prompt = title;
+      }),
+    );
+    expect(prompt).toContain("forced git clean");
+    expect(result.reason).toBe("Denied by the user.");
+  });
+
   it("blocks mutating commands in plan mode", async () => {
     const { handlers, commands } = await loadBridge();
     const ctx = context(() => {});

@@ -33,7 +33,6 @@ export function ExtensionStatusRail({
         {items.map((item) => (
           <span
             key={item.key}
-            title={item.key}
             className="max-w-[260px] truncate rounded-full border border-border bg-surface/70 px-2 py-0.5 text-micro text-faint"
           >
             {item.value}

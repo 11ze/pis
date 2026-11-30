@@ -77,7 +77,6 @@ export function DialogDock({
             onClick={() => onRespond({ cancelled: true })}
             className="flex size-6 shrink-0 items-center justify-center rounded text-faint hover:bg-surface-2 hover:text-fg"
             aria-label={t("Cancel request")}
-            title={t("Cancel")}
           >
             <X size={13} />
           </button>

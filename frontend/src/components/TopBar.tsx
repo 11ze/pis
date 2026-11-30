@@ -6,6 +6,7 @@ import { t } from "../lib/i18n";
 import type { RunState, Workspace } from "../lib/types";
 import { Kbd } from "./ui/kbd";
 import { StatusPill, type PillTone } from "./ui/status-pill";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 const stateLabel: Record<RunState, string> = {
   idle: "Ready",
@@ -53,16 +54,17 @@ export function TopBar({
         !sidebarOpen && "pl-[calc(var(--mygo-titlebar-inset-left,0px)+16px)]",
       )}
     >
-      <button
-        type="button"
-        onClick={onToggleSidebar}
-        aria-label={t("Toggle sidebar")}
-        aria-expanded={sidebarOpen}
-        title={t("Toggle sidebar")}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-      >
-        <PanelLeft size={15} />
-      </button>
+      <Tooltip>
+        <TooltipTrigger
+          onClick={onToggleSidebar}
+          aria-label={t("Toggle sidebar")}
+          aria-expanded={sidebarOpen}
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+        >
+          <PanelLeft size={15} />
+        </TooltipTrigger>
+        <TooltipContent>{t("Toggle sidebar")}</TooltipContent>
+      </Tooltip>
       <div className="flex min-w-0 flex-1 items-center gap-1.5 text-label">
         <span className="truncate text-subtle">{workspace?.name ?? t("No project")}</span>
         <ChevronRight size={12} className="shrink-0 text-faint" />
@@ -84,7 +86,6 @@ export function TopBar({
           type="button"
           onClick={onPalette}
           className="flex h-7 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-border bg-surface px-2 text-label text-subtle transition-colors hover:border-border-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-          title={t("Command palette")}
         >
           <Search size={12} />
           <span className="hidden whitespace-nowrap sm:inline">{t("Commands")}</span>
@@ -93,20 +94,21 @@ export function TopBar({
           </Kbd>
         </button>
 
-        <button
-          type="button"
-          onClick={onToggleRight}
-          className={cn(
-            "flex size-7 items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]",
-            rightOpen
-              ? "border-border-strong bg-surface-3 text-fg"
-              : "border-transparent text-subtle hover:bg-surface-2 hover:text-fg",
-          )}
-          title={t("Toggle changes panel")}
-          aria-label={t("Toggle changes panel")}
-        >
-          <PanelRight size={14} />
-        </button>
+        <Tooltip>
+          <TooltipTrigger
+            onClick={onToggleRight}
+            className={cn(
+              "flex size-7 items-center justify-center rounded-md border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]",
+              rightOpen
+                ? "border-border-strong bg-surface-3 text-fg"
+                : "border-transparent text-subtle hover:bg-surface-2 hover:text-fg",
+            )}
+            aria-label={t("Toggle changes panel")}
+          >
+            <PanelRight size={14} />
+          </TooltipTrigger>
+          <TooltipContent>{t("Toggle changes panel")}</TooltipContent>
+        </Tooltip>
       </div>
     </header>
   );

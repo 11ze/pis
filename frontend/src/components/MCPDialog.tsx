@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import * as Dialog from "@/components/ui/dialog-compat";
 import { Checkbox, CheckboxField } from "@/components/ui/checkbox";
 import { DialogHeader, DialogOverlay, DialogSurface } from "@/components/ui/dialog-shell";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { api } from "../lib/api";
 import { cn } from "../lib/cn";
 import { t } from "../lib/i18n";
@@ -155,15 +156,16 @@ export function MCPDialog({
                           <p className="mt-0.5 text-micro text-subtle">{server.description}</p>
                         ) : null}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setRemove(server)}
-                        className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint hover:bg-danger/10 hover:text-danger"
-                        aria-label={t("Remove {name}", { name: server.name })}
-                        title={t("Remove")}
-                      >
-                        <Trash2 size={12} />
-                      </button>
+                      <Tooltip>
+                        <TooltipTrigger
+                          onClick={() => setRemove(server)}
+                          className="flex size-7 shrink-0 items-center justify-center rounded-md text-faint hover:bg-danger/10 hover:text-danger"
+                          aria-label={t("Remove {name}", { name: server.name })}
+                        >
+                          <Trash2 size={12} />
+                        </TooltipTrigger>
+                        <TooltipContent>{t("Remove")}</TooltipContent>
+                      </Tooltip>
                     </li>
                   ))}
                 </ul>

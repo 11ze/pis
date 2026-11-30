@@ -116,7 +116,6 @@ export function WorktreeDialog({
                           type="button"
                           onClick={() => setRemove(wt)}
                           className="h-7 rounded-md px-1.5 text-micro text-faint hover:bg-danger/10 hover:text-danger"
-                          title={t("Remove worktree")}
                         >
                           {t("Remove")}
                         </button>

@@ -102,6 +102,14 @@ const LAST_SESSION = "pis:last-session";
 // Session ids are unique per pi process. Once a session is closed, late
 // events are dropped instead of piling up in `orphan`.
 const closedSessions = new Set<string>();
+const MAX_CLOSED_SESSIONS = 200;
+
+function markClosed(id: string) {
+  closedSessions.add(id);
+  if (closedSessions.size <= MAX_CLOSED_SESSIONS) return;
+  const oldest = closedSessions.values().next().value;
+  if (oldest) closedSessions.delete(oldest);
+}
 
 function draftKey(session: ChatSession): string {
   return DRAFT_PREFIX + (session.path || session.appId || session.key);
@@ -348,7 +356,7 @@ export const useChat = create<Store>((set, get) => ({
     const s = get().sessions[key];
     if (!s) return;
     if (s.appId) {
-      closedSessions.add(s.appId);
+      markClosed(s.appId);
       await api.closeSession(s.appId).catch(() => {});
     }
     set((state) => {
@@ -1062,7 +1070,7 @@ function applyExtensionUI(key: string, cur: ChatSession, req: ExtensionUIRequest
 // A start that finishes after the user closed the tab must not leave an
 // invisible pi process or a growing orphan queue.
 function closeLateStart(appId: string) {
-  closedSessions.add(appId);
+  markClosed(appId);
   useChat.setState((state) => {
     const orphan = { ...state.orphan };
     delete orphan[appId];

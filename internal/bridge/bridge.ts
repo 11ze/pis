@@ -40,6 +40,7 @@ const PLAN_INSTRUCTIONS = `Plan mode is active.
 const DANGEROUS_BASH = [
   { re: /(^|\s)(sudo|doas|su)\b/, label: "privilege escalation" },
   { re: /\brm\s+(-[^\s]*\s+)*-[^\s]*[rf]/, label: "recursive file removal" },
+  { re: /\bgit\s+clean\b[^\n]*--force\b/, label: "forced git clean" },
   {
     re: /\bgit\s+(reset\s+--hard|clean\s+-[a-z]*f|checkout\s+--|restore\s+--|push\s+.*(--force|-f))/,
     label: "destructive git command",

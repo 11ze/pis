@@ -66,10 +66,6 @@ export const api = {
   async openProject(path: string): Promise<Workspace> {
     return Desktop.openProject(path);
   },
-  async removeRecent(path: string): Promise<void> {
-    if (!insideShell) return;
-    await Desktop.removeRecent(path);
-  },
   async workspaceTrust(workspace: string): Promise<Info> {
     if (!insideShell) {
       return {

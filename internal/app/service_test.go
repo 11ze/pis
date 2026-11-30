@@ -32,6 +32,52 @@ func TestNormalizeDirResolvesSymlinks(t *testing.T) {
 	}
 }
 
+func TestSetTrustStoresCanonicalPath(t *testing.T) {
+	root := t.TempDir()
+	target := filepath.Join(root, "real")
+	if err := os.MkdirAll(filepath.Join(target, ".pi"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(target, ".pi", "SYSTEM.md"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	store, err := settings.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := New(store, t.TempDir(), nil)
+	if _, err := svc.SetTrust(link, "trusted"); err != nil {
+		t.Fatal(err)
+	}
+	info, err := svc.WorkspaceTrust(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Effective {
+		t.Fatalf("trust did not persist through symlink: %+v", info)
+	}
+	canonical, err := filepath.EvalSymlinks(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := store.Snapshot().Trust[canonical]; !ok {
+		t.Fatalf("trust stored under a non-canonical path: %#v", store.Snapshot().Trust)
+	}
+}
+
+func TestOpenExternalRejectsUnsafeSchemes(t *testing.T) {
+	svc := &Service{}
+	for _, raw := range []string{"file:///tmp/x", "javascript:alert(1)", "data:text/html,x"} {
+		if err := svc.OpenExternal(raw); err == nil {
+			t.Fatalf("OpenExternal(%q) accepted an unsafe scheme", raw)
+		}
+	}
+}
+
 func TestRecentsDeduplicatesSymlinkedPaths(t *testing.T) {
 	root := t.TempDir()
 	target := filepath.Join(root, "real")

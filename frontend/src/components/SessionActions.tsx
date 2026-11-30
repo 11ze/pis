@@ -38,7 +38,6 @@ export function SessionActions({
           type="button"
           className="flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-fg"
           aria-label={t("Session actions")}
-          title={t("Session actions")}
         >
           <CircleEllipsis size={15} />
         </button>

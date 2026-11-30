@@ -228,27 +228,6 @@ func (s *Service) OpenProject(path string) (Workspace, error) {
 	return ws, nil
 }
 
-// RemoveRecent forgets a workspace without deleting any files.
-func (s *Service) RemoveRecent(path string) error {
-	abs, err := normalizeDir(path)
-	if err != nil {
-		return err
-	}
-	return s.store.Update(func(c *settings.Settings) error {
-		next := c.Recents[:0]
-		for _, r := range c.Recents {
-			if canonicalPath(r.Path) != abs {
-				next = append(next, r)
-			}
-		}
-		c.Recents = next
-		if canonicalPath(c.LastWorkspace) == abs {
-			c.LastWorkspace = ""
-		}
-		return nil
-	})
-}
-
 // SetTheme persists the appearance choice.
 func (s *Service) SetTheme(theme string) error {
 	t := settings.Theme(theme)
@@ -398,13 +377,13 @@ func (s *Service) Reveal(path string) error {
 	return nil
 }
 
-// OpenExternal opens an http(s) URL in the browser.
+// OpenExternal opens an http(s) or mailto URL with the system handler.
 func (s *Service) OpenExternal(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return err
 	}
-	if u.Scheme != "http" && u.Scheme != "https" {
+	if u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "mailto" {
 		return fmt.Errorf("refusing to open scheme %q", u.Scheme)
 	}
 	return mygo.Shell.OpenExternal(u.String())
