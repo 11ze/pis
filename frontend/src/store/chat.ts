@@ -29,6 +29,8 @@ export type ChatSession = {
   cwd: string;
   name: string;
   entries: Entry[];
+  /** The transcript file was longer than the read limit; entries are a prefix. */
+  truncated?: boolean;
   live: LiveAssistant | null;
   runs: Record<string, ToolRunView>;
   streaming: boolean;
@@ -202,7 +204,13 @@ export const useChat = create<Store>((set, get) => ({
         return {
           sessions: {
             ...state.sessions,
-            [tempKey]: { ...s, entries: tr.entries, name: s.name || tr.name, context: tr.context },
+            [tempKey]: {
+              ...s,
+              entries: tr.entries,
+              truncated: tr.truncated,
+              name: s.name || tr.name,
+              context: tr.context,
+            },
           },
         };
       });
@@ -470,7 +478,13 @@ export const useChat = create<Store>((set, get) => ({
       return {
         sessions: {
           ...state.sessions,
-          [key]: { ...cur, entries: tr.entries, name: cur.name || tr.name, context: tr.context },
+          [key]: {
+            ...cur,
+            entries: tr.entries,
+            truncated: tr.truncated,
+            name: cur.name || tr.name,
+            context: tr.context,
+          },
         },
       };
     });
@@ -505,6 +519,7 @@ export const useChat = create<Store>((set, get) => ({
             name: info.name || "Forked chat",
             model: info.model,
             entries: tr.entries,
+            truncated: tr.truncated,
             context: tr.context,
             live: null,
             streaming: info.streaming,
@@ -531,6 +546,7 @@ export const useChat = create<Store>((set, get) => ({
             name: info.name || cur.name,
             model: info.model,
             entries: tr.entries,
+            truncated: tr.truncated,
             context: tr.context,
             live: null,
             streaming: info.streaming,
@@ -705,7 +721,7 @@ export const useChat = create<Store>((set, get) => ({
   items(key) {
     const s = get().sessions[key];
     if (!s) return [];
-    return buildTranscript(s.entries, s.live, s.runs);
+    return buildTranscript(s.entries, s.live, s.runs, s.truncated);
   },
 
   activeSession() {

@@ -58,6 +58,8 @@ PiS shows a confirmation dialog. After you confirm:
 
 An untracked file has no `HEAD` version and cannot be reverted.
 
+A renamed file is one change with two paths. Reverting it restores both: the old path comes back and the new path is removed. Content written after the rename is discarded.
+
 Revert only files you have checked. Revert changes the working tree directly.
 
 ## Files

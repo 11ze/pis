@@ -158,7 +158,8 @@ Tests: `internal/bridge/bridge.test.ts`.
 - `Status` parses `status --porcelain=v1 -z` and `diff --numstat -z`.
 - A rename uses the new path for its stat.
 - `Diff` returns the `HEAD` diff or a full addition for an untracked file.
-- `Revert` uses `git restore --source=HEAD --staged --worktree`.
+- `Revert` reads the full status before restoring, because a pathspec hides the rename pairing. A rename restores both the old and new path; restoring only the new one deletes it, since HEAD has no such file.
+- `readStderr` uses `readRecords`, so an oversized line is skipped instead of ending the reader and leaving the child blocked on a full pipe.
 - Worktree list, add, and remove wrap `git worktree`.
 
 `internal/files` lists Git files or walks the workspace, caches the list for 20 seconds, and previews files with a size limit. Preview and untracked diff resolve symlinks and check the workspace boundary.

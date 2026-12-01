@@ -9,6 +9,9 @@ English | [简体中文](CHANGELOG.zh.md)
 - Say which kind each detected package is in Settings → Approvals.
 - Fix the Approvals section throwing when no guard package is installed: the detected list was `null` instead of empty.
 - Show the `powershell` tool on the shell card, like `bash`, instead of a generic card.
+- Restore both paths when reverting a renamed file. Before this, the new path was deleted from disk and its content was lost.
+- Keep reading a session's stderr after one oversized line. A single large line used to stop the reader, hide later crash output, and leave pi blocked on a full pipe.
+- Say when a chat is longer than PiS reads at once, instead of showing a partial history without a marker.
 
 ## 0.0.18 (2026-11-30)
 

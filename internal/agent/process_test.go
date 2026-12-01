@@ -30,3 +30,14 @@ func TestReadRecordsKeepsFinalLineWithoutNewline(t *testing.T) {
 		t.Fatalf("lines = %v", lines)
 	}
 }
+
+// A Scanner stops at the first token over its limit and leaves the pipe
+// unread, which blocks the child on write and freezes the crash tail.
+func TestReadStderrKeepsDrainingAfterAnOversizedLine(t *testing.T) {
+	p := &process{}
+	huge := strings.Repeat("x", 2<<20) + "\n"
+	p.readStderr(strings.NewReader(huge + "after-huge\n"))
+	if got := p.StderrTail(); got != "after-huge" {
+		t.Fatalf("tail = %q", got)
+	}
+}

@@ -155,7 +155,8 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - `Status` 解析 `status --porcelain=v1 -z` 和 `diff --numstat -z`。
 - 重命名使用新路径匹配统计。
 - `Diff` 返回 `HEAD` 差异；未跟踪文件返回完整新增。
-- `Revert` 使用 `git restore --source=HEAD --staged --worktree`。
+- `Revert` 先读取完整状态再还原，因为带 pathspec 会隐藏重命名配对。重命名同时还原新旧两个路径；只还原新路径会把它删掉，因为 HEAD 中没有这个文件。
+- `readStderr` 走 `readRecords`，超长行被跳过，不再让读取器停止并导致子进程阻塞在写满的管道上。
 - 工作树列表、创建和移除封装 `git worktree`。
 
 `internal/files` 列出 Git 文件或遍历工作区，缓存列表 20 秒，并按大小限制预览。预览和未跟踪 diff 解析符号链接，并检查工作区边界。

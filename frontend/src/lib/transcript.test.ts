@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Entry } from "../mygo";
 import type { AgentMessage } from "./pi-types";
 import { normalizeUsage } from "./pi-types";
-import { buildTranscript, toolTarget } from "./transcript";
+import { buildTranscript, TRUNCATED_NOTE_ID, toolTarget } from "./transcript";
 
 function entry(id: string, message: AgentMessage): Entry {
   return { id, type: "message", role: (message as { role: string }).role, message };
@@ -162,5 +162,19 @@ describe("normalizeUsage", () => {
   });
   it("returns undefined for missing usage", () => {
     expect(normalizeUsage(undefined)).toBeUndefined();
+  });
+});
+
+describe("truncated transcripts", () => {
+  const entries: Entry[] = [entry("u", { role: "user", content: "hi" })];
+
+  it("says so when the transcript is a prefix", () => {
+    const items = buildTranscript(entries, null, {}, true);
+    const note = items.find((item) => item.kind === "note");
+    expect(note?.kind === "note" && note.id).toBe(TRUNCATED_NOTE_ID);
+  });
+
+  it("adds nothing for a complete transcript", () => {
+    expect(buildTranscript(entries, null, {}, false).some((i) => i.kind === "note")).toBe(false);
   });
 });

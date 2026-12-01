@@ -174,10 +174,14 @@ function assistantBlocks(
   return out;
 }
 
+/** Marks the note that says the transcript is a prefix of a longer session. */
+export const TRUNCATED_NOTE_ID = "truncated-transcript";
+
 export function buildTranscript(
   entries: Entry[],
   live: LiveAssistant | null,
   runs: Record<string, ToolRunView> = {},
+  truncated = false,
 ): ChatItem[] {
   const results = new Map<string, ToolResultView>();
   const paired = new Set<string>();
@@ -309,6 +313,10 @@ export function buildTranscript(
       usage: live.usage,
       live: true,
     });
+  }
+  if (truncated) {
+    // The renderer supplies the copy so the string stays translatable.
+    items.push({ kind: "note", id: TRUNCATED_NOTE_ID, text: "" });
   }
   return items;
 }

@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { ChatSession } from "../store/chat";
 import { messageTime } from "../lib/format";
 import { t } from "../lib/i18n";
-import type { ChatItem } from "../lib/transcript";
+import { TRUNCATED_NOTE_ID, type ChatItem } from "../lib/transcript";
 import { AssistantMessage } from "./AssistantMessage";
 import { StandaloneTool } from "./ToolCard";
 
@@ -205,7 +205,11 @@ function TranscriptRow({ item, onFork }: { item: ChatItem; onFork?: (entryId: st
     case "note":
       return (
         <Marker className="my-3">
-          <MarkerContent className="text-label leading-5">{item.text}</MarkerContent>
+          <MarkerContent className="text-label leading-5">
+            {item.id === TRUNCATED_NOTE_ID
+              ? t("This chat is longer than PiS reads at once. The newest messages are not shown.")
+              : item.text}
+          </MarkerContent>
         </Marker>
       );
     case "notification": {

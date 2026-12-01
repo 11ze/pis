@@ -189,18 +189,18 @@ func (p *process) dispatch(raw []byte) {
 	}
 }
 
+// readStderr keeps the last lines for crash reports. It uses readRecords so an
+// oversized line is skipped, not fatal: a Scanner stops at the first token over
+// its limit and leaves the pipe unread, which blocks the child on write.
 func (p *process) readStderr(r io.Reader) {
-	scanner := bufio.NewScanner(r)
-	scanner.Buffer(make([]byte, 0, 64*1024), 1<<20)
-	for scanner.Scan() {
-		line := scanner.Text()
+	readRecords(r, 1<<20, func(line []byte) {
 		p.stderrMu.Lock()
 		if len(p.stderrTail) == stderrLines {
 			p.stderrTail = p.stderrTail[1:]
 		}
-		p.stderrTail = append(p.stderrTail, line)
+		p.stderrTail = append(p.stderrTail, string(line))
 		p.stderrMu.Unlock()
-	}
+	}, nil)
 }
 
 func (p *process) wait() {

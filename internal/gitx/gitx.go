@@ -269,14 +269,37 @@ func (s *Service) Revert(ctx context.Context, workspace, path string) error {
 	if !safeRel(path) {
 		return errors.New("invalid path")
 	}
-	statusOut, err := run(ctx, dir, "status", "--porcelain=v1", "-z", "--", path)
+	// Read the whole status: a pathspec hides the rename pairing, so a
+	// restored rename would keep the old path deleted and lose the new one.
+	status, err := s.Status(ctx, workspace)
 	if err != nil {
 		return err
 	}
-	if strings.HasPrefix(statusOut, "??") {
+	target := filepath.ToSlash(path)
+	var file *File
+	for i := range status.Files {
+		if status.Files[i].Path == target {
+			file = &status.Files[i]
+			break
+		}
+	}
+	if file == nil {
+		return errors.New("path is not changed")
+	}
+	if file.Status == "??" {
 		return errors.New("untracked file has no HEAD version to restore")
 	}
-	_, err = run(ctx, dir, "restore", "--source=HEAD", "--staged", "--worktree", "--", path)
+	// A rename is one change with two paths; restoring only the new one
+	// deletes it, because HEAD has no such file.
+	paths := []string{path}
+	if file.Status == "R" || file.Status == "C" {
+		if file.OldPath == "" || !safeRel(file.OldPath) {
+			return errors.New("cannot restore a rename without its old path")
+		}
+		paths = append(paths, file.OldPath)
+	}
+	args := append([]string{"restore", "--source=HEAD", "--staged", "--worktree", "--"}, paths...)
+	_, err = run(ctx, dir, args...)
 	return err
 }
 

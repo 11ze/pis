@@ -148,7 +148,8 @@ export function App() {
   }, []);
   const openSessions = useMemo(() => Object.values(sessions), [sessions]);
   const items = useMemo(
-    () => (active ? buildTranscript(active.entries, active.live, active.runs) : []),
+    () =>
+      active ? buildTranscript(active.entries, active.live, active.runs, active.truncated) : [],
     [active],
   );
 

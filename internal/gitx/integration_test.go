@@ -241,3 +241,38 @@ func TestRevertTrackedPath(t *testing.T) {
 		t.Fatalf("status after revert = %#v", status.Files)
 	}
 }
+
+// A renamed file is one change with two paths. Restoring only the new path
+// deletes it, because HEAD has no such file.
+func TestRevertRestoresBothSidesOfRename(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	root := t.TempDir()
+	git(t, root, "init", "-q")
+	if err := os.WriteFile(filepath.Join(root, "old.txt"), []byte("original\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-qm", "init")
+	git(t, root, "mv", "old.txt", "new.txt")
+	if err := os.WriteFile(filepath.Join(root, "new.txt"), []byte("original\nedited\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := &Service{}
+	if err := svc.Revert(context.Background(), root, "new.txt"); err != nil {
+		t.Fatalf("revert: %v", err)
+	}
+
+	if _, err := os.Stat(filepath.Join(root, "new.txt")); !os.IsNotExist(err) {
+		t.Fatalf("renamed file survived: %v", err)
+	}
+	data, err := os.ReadFile(filepath.Join(root, "old.txt"))
+	if err != nil {
+		t.Fatalf("old path was not restored: %v", err)
+	}
+	if string(data) != "original\n" {
+		t.Fatalf("content = %q", data)
+	}
+}

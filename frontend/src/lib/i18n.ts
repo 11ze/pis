@@ -258,6 +258,8 @@ const zh: Record<string, string> = {
     "破坏性 shell 命令、敏感文件以及项目外编辑都会先询问。",
   "Another guard is present ({names}); built-in approvals stay off unless enabled.":
     "检测到另一个防护（{names}）；除非启用，否则内置审批保持关闭。",
+  "This chat is longer than PiS reads at once. The newest messages are not shown.":
+    "这个对话超出 PiS 单次读取的长度，最新的几条消息没有显示。",
   "Detected: {names}. Both guards are never enabled by default.":
     "检测到：{names}。两个防护不会同时默认启用。",
   "A sandbox is present ({names}). It limits what a command can reach; PiS approvals stay available for destructive commands inside the project.":
