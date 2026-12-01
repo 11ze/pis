@@ -25,7 +25,9 @@ This file is the agent entry point. The engineering record is in [`docs-dev/`](d
 - Format: `bun run format`.
 - Full gate: `bun run check` (= `scripts/check.sh`: gofmt, Go build/vet/test, Vite+ format/lint/typecheck, bridge tests, Vitest, frontend build, docs build).
 - Focused checks: `bun run check:web`, `bun run test`, `bun run test:bridge`, `go test ./internal/... .`.
-- UI changes: after every UI edit, verify the changed surface without being asked. First run `bun run dev:web` and operate the surface with the `ego-browser` skill (screenshots plus DOM checks). Then run the real desktop window with `bun run dev` and inspect the same surface. `bun run dev:web` is a layout preview; it does not test the shipped mygo window. Do not report a UI change until both checks are done; if a surface cannot be reached in the desktop window, say which check is missing.
+- UI changes: verify the changed surface without being asked. First run `bun run dev:web` and operate the surface with the `ego-browser` skill (screenshots plus DOM checks). Then, once the change set is complete, start the real desktop window with `bun run dev` and inspect the same surface one time for that batch; do not restart the window for every small edit. `bun run dev:web` is a layout preview; it does not test the shipped mygo window. Do not report a UI change until both checks are done; if a surface cannot be reached in the desktop window, say which check is missing.
+- Layout only: when the question is layout, spacing, or copy, use `bun run dev:web` alone. Do not start the desktop window for a check that needs no real pi session; the window is intrusive.
+- Desktop window: every Go or embedded-file change makes `bun run dev` rebuild and restart the app, which reopens the window in front. Finish Go edits first, then start `bun run dev` once and verify. Do not iterate on Go files while the desktop window is open.
 - The pre-commit hook runs the full gate. Do not bypass a failed format, lint, type, or test check.
 
 ## Generated files
