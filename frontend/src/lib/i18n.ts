@@ -133,14 +133,11 @@ const zh: Record<string, string> = {
   "Looking for pi…": "正在查找 pi…",
   "pi was not found": "未找到 pi",
   Approvals: "审批",
-  "PiS can ask before destructive or out-of-workspace actions. It never replaces an existing guard unless you enable it here.":
-    "PiS 可在破坏性或工作区外操作前询问。除非你在此启用，否则不会替换已有防护。",
   Smart: "智能",
   "Ask all": "全部询问",
   "Allow all": "全部允许",
   "Use PiS approvals": "使用 PiS 审批",
   "PiS approvals are on": "PiS 审批已开启",
-  "PiS approvals are off": "PiS 审批已关闭",
   "Turn Use PiS approvals on to ask before risky calls.":
     "打开「使用 PiS 审批」后，有风险的调用会先询问。",
   "Approvals are off": "审批已关闭",
@@ -301,8 +298,6 @@ const zh: Record<string, string> = {
   "Reveal data folder": "打开数据文件夹",
   "Paths and versions only. Prompts and credentials are never included.":
     "仅包含路径和版本，不包含提示词或凭据。",
-  "Destructive shell commands, sensitive files, and edits outside the project ask first.":
-    "破坏性 shell 命令、敏感文件以及项目外编辑都会先询问。",
 
   "This chat is longer than PiS reads at once. The newest messages are not shown.":
     "这个对话超出 PiS 单次读取的长度，最新的几条消息没有显示。",
