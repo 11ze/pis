@@ -30,8 +30,9 @@ PiS is a calm, fast, native-feeling coding agent. It is not an IDE and not a cha
 └───────────────┴──────────────────────────────────────────────┴───────────────┘
 ```
 
-- Sidebar: 280 px default, 220–480 px, collapsible. A search field filters projects and chats; projects expand into their sessions as a tree.
-- Right panel: 360 px default, 280–720 px, collapsible. Changes first, then Files.
+- Sidebar: 280 px fixed, collapsible. A search field filters projects and chats; projects expand into their sessions as a tree.
+- Right panel: 360 px fixed, collapsible. Changes first, then Files.
+- Both widths are tokens in `styles.css`. There is no drag handle; changing them means editing the token.
 - Chat column: max 860 px. Code and diff can use the full column.
 - Empty home: product mark, open project, new chat, recent projects, and three concrete starters. No marketing copy.
 - Composer sits at the bottom on a subtle surface. It is not a large card.
@@ -79,7 +80,7 @@ Motion:
 
 Icons:
 
-- Lucide. 16 px in rows, 18 px in toolbars. No emoji as UI icons.
+- Lucide, 11–15 px. 12 px in dense rows, 13–14 px for a row's main action, 15 px in toolbars. No emoji as UI icons.
 
 ## Components
 

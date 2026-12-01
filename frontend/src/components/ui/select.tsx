@@ -33,7 +33,7 @@ export function Select({
       <SelectPrimitive.Trigger
         aria-label={ariaLabel}
         className={cn(
-          "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-control bg-canvas px-2 text-label text-fg outline-none select-none focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60",
+          "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-control bg-canvas px-2 text-label text-fg select-none focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60",
           className,
         )}
       >

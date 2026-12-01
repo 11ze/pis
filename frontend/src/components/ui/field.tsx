@@ -2,7 +2,7 @@ import { cn } from "../../lib/cn";
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 
 const controlClass =
-  "w-full rounded-md border border-control bg-canvas px-2.5 text-body text-fg outline-none transition-colors placeholder:text-faint focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60";
+  "w-full rounded-md border border-control bg-canvas px-2.5 text-body text-fg transition-colors placeholder:text-faint focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60";
 
 export function Field({
   label,

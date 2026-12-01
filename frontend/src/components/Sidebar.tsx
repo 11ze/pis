@@ -226,7 +226,7 @@ export function Sidebar({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("Search projects and chats…")}
             aria-label={t("Search projects and chats…")}
-            className="h-8 w-full rounded-md border border-control bg-canvas pl-7 pr-7 text-label outline-none placeholder:text-faint focus:border-brand"
+            className="h-8 w-full rounded-md border border-control bg-canvas pl-7 pr-7 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
           />
           {query ? (
             <button

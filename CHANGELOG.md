@@ -2,6 +2,16 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.21 (2026-12-01)
+
+- Fix focus rings disappearing across the app. Tailwind v4's `outline-none` sets `--tw-outline-style: none`, and `focus-visible:outline-2` only sets the width, so buttons, inputs, tooltips, and selects painted no ring. Keyboard focus is visible again on every control.
+- Give the composer, the command palette, and the two panel search fields a focus ring.
+- Cap dialog height on short windows: the previous `min(760px,calc(100%-64px))` compiled to invalid CSS and was dropped.
+- Render Mermaid diagrams in the current light or dark theme instead of always light.
+- Keep the conversation title in the top bar at phone width.
+- Bind the documented motion tokens to every transition: panels and popovers now use the base duration and ease-out instead of Tailwind's default.
+- Correct the design docs: the sidebar and right panel are fixed widths with no drag handle, icons are 11–15 px, and dialogs no longer claim a `calc(100vw - 48px)` width.
+
 ## 0.0.20 (2026-12-01)
 
 - Restore both paths when reverting a renamed file. Before this, the new path was deleted from disk and its content was lost.

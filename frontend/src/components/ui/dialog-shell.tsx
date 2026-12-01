@@ -34,7 +34,7 @@ export function DialogSurface({
   return (
     <Content
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 flex max-h-[min(760px,calc(100%-64px))] w-[calc(100%-48px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-dialog outline-none",
+        "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100%-64px)] min-h-0 xl:max-h-[760px] w-[calc(100%-48px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-dialog outline-none",
         widths[width],
         className,
       )}

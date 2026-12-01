@@ -75,7 +75,7 @@ export function TopBar({
 
       <div className="no-drag ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap">
         {preview ? (
-          <StatusPill tone="neutral" dot={false} className="mr-1">
+          <StatusPill tone="neutral" dot={false} className="mr-1 hidden sm:inline-flex">
             {t("Preview")}
           </StatusPill>
         ) : null}

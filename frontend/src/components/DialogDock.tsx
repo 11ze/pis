@@ -127,7 +127,7 @@ export function DialogDock({
                       if (e.key === "Enter" && !e.nativeEvent.isComposing) submitText();
                     }}
                     placeholder={t("Or type your own answer…")}
-                    className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 text-label outline-none placeholder:text-faint focus:border-brand"
+                    className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                   />
                   <button
                     type="button"
@@ -154,7 +154,7 @@ export function DialogDock({
                 placeholder={dialog.placeholder ?? ""}
                 rows={dialog.method === "editor" ? 6 : 3}
                 autoFocus
-                className="w-full resize-y rounded-md border border-control bg-canvas px-2.5 py-2 text-label leading-5 outline-none placeholder:text-faint focus:border-brand"
+                className="w-full resize-y rounded-md border border-control bg-canvas px-2.5 py-2 text-label leading-5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
               />
               <div className="mt-2 flex items-center justify-end gap-2">
                 <span className="mr-auto text-micro text-faint">{t("⌘Enter to send")}</span>

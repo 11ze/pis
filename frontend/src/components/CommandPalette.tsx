@@ -146,7 +146,7 @@ export function CommandPalette({
                   }
                 }}
                 placeholder={t("Search commands, sessions, and settings…")}
-                className="h-11 w-full bg-transparent text-body outline-none placeholder:text-faint"
+                className="h-11 w-full bg-transparent text-body placeholder:text-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
               />
               <Kbd>esc</Kbd>
             </div>

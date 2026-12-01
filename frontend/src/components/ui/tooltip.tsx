@@ -18,9 +18,7 @@ function Tooltip({ children }: { children: ReactNode }) {
 }
 
 function TooltipTrigger({ className, ...props }: TooltipTriggerProps) {
-  return (
-    <TooltipPrimitive.Trigger type="button" className={cn("outline-none", className)} {...props} />
-  );
+  return <TooltipPrimitive.Trigger type="button" className={className} {...props} />;
 }
 
 function TooltipContent({

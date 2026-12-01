@@ -64,7 +64,7 @@ The desktop body size is intentionally below the 16 px web baseline. Do not intr
 - Radius: `xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 12, `2xl` 16. Controls use `md`; cards and dialogs use `lg`/`xl`.
 - Shadows: `shadow-popover`, `shadow-dialog`, `shadow-float`. Floating layers use one of these; nothing else.
 - One scrim: `--scrim`, applied through `DialogOverlay` and the narrow-window sheet scrims.
-- Motion: 120 ms fast, 160 ms base, 200 ms slow, ease-out. Respect `prefers-reduced-motion`. The streaming cursor is the only continuous animation apart from `pulse-soft` status dots.
+- Motion: 120 ms fast, 160 ms base, 200 ms slow, ease-out. `--default-transition-duration` and `--default-transition-timing-function` in `@theme` bind the base duration and ease to every `transition-*` utility. Respect `prefers-reduced-motion`. The streaming cursor is the only continuous animation apart from `pulse-soft` status dots.
 
 ## Components
 
@@ -97,13 +97,16 @@ Product-specific surfaces (tool cards, diff, approval dock, extension rail, chan
 - Every control has an accessible name. Inputs use `htmlFor` or `aria-label`.
 - Single-choice buttons expose `aria-pressed`.
 - Global focus: 2 px `--focus-ring` outline with a 2 px offset. Do not remove it.
+- Never put `outline-none` on a focusable element. In Tailwind v4 it sets `--tw-outline-style: none`, which `focus-visible:outline-2` does not undo — it only sets the width. The ring silently stops painting. Use `focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]` and no `outline-none`.
+- The ring sits in the `outline-offset` gap, so it meets the surface behind the control (canvas, surface, surface-2), never the control's own fill. `--focus-ring` clears 4.5:1 against all of them in every palette and mode.
 - Prefer real text over icon-only controls; icon-only buttons need `aria-label` and a shared tooltip.
 
 ## Responsive behavior
 
 - Below 900 px: the sidebar becomes a fixed overlay with a scrim. Selecting a project, session, or Settings closes it.
 - Below 1100 px: the right panel becomes a fixed sheet with a scrim.
-- Dialogs use `calc(100vw - 48px)` widths so they remain inside the window at any interface scale.
+- Dialogs are `w-[calc(100%-48px)]` and `max-h-[calc(100%-64px)]`, capped at 760 px on tall windows.
+- Write these as plain `calc()` classes. A `min()` wrapping an inner `calc()` loses its arithmetic in the compiled CSS (`min(760px, 100% - 64px)`), which is invalid and drops the whole declaration. Inside an arbitrary class use underscores: `max-h-[min(760px,calc(100%_-_64px))]`.
 
 ## Verification
 

@@ -320,7 +320,7 @@ export function SettingsDialog({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={tr("Search settings…")}
                     aria-label={tr("Search settings…")}
-                    className="h-8 w-full rounded-md border border-control bg-canvas pl-7 pr-7 text-label outline-none placeholder:text-faint focus:border-brand"
+                    className="h-8 w-full rounded-md border border-control bg-canvas pl-7 pr-7 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                   />
                   {query ? (
                     <button
@@ -608,7 +608,7 @@ export function SettingsDialog({
                           value={path}
                           onChange={(e) => setPath(e.target.value)}
                           placeholder={tr("Auto-detect pi")}
-                          className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 text-label outline-none placeholder:text-faint focus:border-brand"
+                          className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                           spellCheck={false}
                         />
                         <button

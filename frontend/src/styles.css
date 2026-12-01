@@ -190,6 +190,10 @@
 }
 
 @theme {
+  /* Motion: the utilities use these instead of Tailwind's 150ms default. */
+  --default-transition-duration: var(--duration-base);
+  --default-transition-timing-function: var(--ease-out);
+
   --text-nano: 10px;
   --text-nano--line-height: 1.4;
   --text-micro: 11px;

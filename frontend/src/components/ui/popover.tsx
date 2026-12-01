@@ -20,9 +20,7 @@ function Popover({
 }
 
 function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
-  return (
-    <PopoverPrimitive.Trigger type="button" className={cn("outline-none", className)} {...props} />
-  );
+  return <PopoverPrimitive.Trigger type="button" className={className} {...props} />;
 }
 
 function PopoverContent({

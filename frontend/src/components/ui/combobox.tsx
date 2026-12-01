@@ -62,7 +62,7 @@ export function Combobox({
           ref={inputRef}
           aria-label={ariaLabel}
           placeholder={placeholder}
-          className="h-8 w-full rounded-md border border-control bg-canvas px-2 pr-7 text-label text-fg outline-none placeholder:text-faint focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
+          className="h-8 w-full rounded-md border border-control bg-canvas px-2 pr-7 text-label text-fg placeholder:text-faint focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
         />
         <ComboboxPrimitive.Trigger
           aria-label={ariaLabel}

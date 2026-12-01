@@ -97,13 +97,16 @@
 - 每个控件都有可访问名称。输入框使用 `htmlFor` 或 `aria-label`。
 - 单选按钮暴露 `aria-pressed`。
 - 全局焦点：2 px `--focus-ring` 外框，偏移 2 px。不要移除。
+- 不要在可获得焦点的元素上写 `outline-none`。在 Tailwind v4 里它设置 `--tw-outline-style: none`，而 `focus-visible:outline-2` 不会撤销它——它只设宽度。外框会静默消失。请用 `focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]`，不要 `outline-none`。
+- 外框位于 `outline-offset` 留出的间隙里，接触的是控件背后的表面（canvas、surface、surface-2），不是控件自身填充色。`--focus-ring` 在所有色板和模式下对它们都 ≥4.5:1。
 - 优先使用带文字的控件；纯图标按钮必须有 `aria-label` 和共享工具提示。
 
 ## 响应式行为
 
 - 900 px 以下：侧栏变为带遮罩的固定浮层。选择项目、会话或设置后自动关闭。
 - 1100 px 以下：右侧面板变为带遮罩的固定 sheet。
-- 对话框宽度使用 `calc(100vw - 48px)`，任何界面缩放下都不会超出窗口。
+- 对话框宽度是 `w-[calc(100%-48px)]`，高度是 `max-h-[calc(100%-64px)]`，高窗口下封顶 760 px。
+- 写成普通 `calc()` 类。`min()` 里再套 `calc()` 会在编译后的 CSS 里丢掉运算（`min(760px, 100% - 64px)`），这是非法值，整条声明会被丢弃。在任意值类里用下划线：`max-h-[min(760px,calc(100%_-_64px))]`。
 
 ## 验证
 

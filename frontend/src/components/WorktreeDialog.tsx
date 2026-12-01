@@ -135,13 +135,13 @@ export function WorktreeDialog({
                       value={path}
                       onChange={(e) => setPath(e.target.value)}
                       placeholder={t("Absolute path")}
-                      className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+                      className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                     />
                     <input
                       value={branch}
                       onChange={(e) => setBranch(e.target.value)}
                       placeholder={createBranch ? t("new branch") : t("branch (optional)")}
-                      className="h-8 w-[180px] rounded-md border border-control bg-canvas px-2.5 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+                      className="h-8 w-[180px] rounded-md border border-control bg-canvas px-2.5 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                     />
                   </div>
                   <div className="mt-2 flex items-center gap-3">

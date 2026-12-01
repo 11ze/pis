@@ -179,31 +179,31 @@ export function MCPDialog({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("server name")}
-                  className="h-8 rounded-md border border-control bg-canvas px-2.5 text-label outline-none placeholder:text-faint focus:border-brand"
+                  className="h-8 rounded-md border border-control bg-canvas px-2.5 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                 />
                 <input
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder={t("description (optional)")}
-                  className="h-8 rounded-md border border-control bg-canvas px-2.5 text-label outline-none placeholder:text-faint focus:border-brand"
+                  className="h-8 rounded-md border border-control bg-canvas px-2.5 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                 />
                 <input
                   value={command}
                   onChange={(e) => setCommand(e.target.value)}
                   placeholder={t("command (stdio)")}
-                  className="h-8 rounded-md border border-control bg-canvas px-2.5 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+                  className="h-8 rounded-md border border-control bg-canvas px-2.5 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                 />
                 <input
                   value={args}
                   onChange={(e) => setArgs(e.target.value)}
                   placeholder={t("arguments")}
-                  className="h-8 rounded-md border border-control bg-canvas px-2.5 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+                  className="h-8 rounded-md border border-control bg-canvas px-2.5 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                 />
                 <input
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder={t("or URL (http)")}
-                  className="col-span-2 h-8 rounded-md border border-control bg-canvas px-2.5 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+                  className="col-span-2 h-8 rounded-md border border-control bg-canvas px-2.5 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                 />
               </div>
               <div className="mt-2 flex items-center gap-3">

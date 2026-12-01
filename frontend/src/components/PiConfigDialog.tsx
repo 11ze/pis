@@ -570,7 +570,7 @@ export function PiConfigPanel({
                         value={model}
                         onChange={(e) => setModel(e.target.value)}
                         placeholder={t("Model id")}
-                        className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+                        className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                         spellCheck={false}
                       />
                     )}
@@ -743,7 +743,7 @@ export function PiConfigPanel({
                       onChange={(event) => setSkillQuery(event.target.value)}
                       placeholder={t("Search skills…")}
                       aria-label={t("Search skills…")}
-                      className="h-8 w-full rounded-md border border-control bg-canvas pl-7 pr-2 text-label outline-none placeholder:text-faint focus:border-brand"
+                      className="h-8 w-full rounded-md border border-control bg-canvas pl-7 pr-2 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                     />
                   </div>
                   <a
@@ -1034,7 +1034,7 @@ function ProviderForm({
             readOnly={!isNew}
             onChange={(e) => patch({ id: e.target.value })}
             placeholder="my-provider"
-            className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label outline-none placeholder:text-faint focus:border-brand read-only:opacity-70"
+            className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand read-only:opacity-70"
             spellCheck={false}
           />
         </label>
@@ -1044,7 +1044,7 @@ function ProviderForm({
             value={input.name}
             onChange={(e) => patch({ name: e.target.value })}
             placeholder={t("Optional")}
-            className="h-8 rounded-md border border-control bg-canvas px-2 text-label outline-none placeholder:text-faint focus:border-brand"
+            className="h-8 rounded-md border border-control bg-canvas px-2 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
           />
         </label>
         <label className="flex flex-col gap-1 text-micro text-subtle">
@@ -1053,7 +1053,7 @@ function ProviderForm({
             value={input.api}
             onChange={(e) => patch({ api: e.target.value })}
             list="pis-pi-api-options"
-            className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label outline-none focus:border-brand"
+            className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] focus:border-brand"
             spellCheck={false}
           />
         </label>
@@ -1063,7 +1063,7 @@ function ProviderForm({
             value={input.baseUrl}
             onChange={(e) => patch({ baseUrl: e.target.value })}
             placeholder="https://api.example.com/v1"
-            className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+            className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
             spellCheck={false}
           />
         </label>
@@ -1082,7 +1082,7 @@ function ProviderForm({
             patch({ apiKey: e.target.value, ...(e.target.value ? { clearKey: false } : {}) })
           }
           placeholder={storedKey ? t("Leave empty to keep the stored key") : t("API key")}
-          className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+          className="h-8 rounded-md border border-control bg-canvas px-2 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
           spellCheck={false}
         />
       </label>
@@ -1125,14 +1125,14 @@ function ProviderForm({
                   value={model.id}
                   onChange={(e) => patchModel(index, { id: e.target.value })}
                   placeholder={t("Model id")}
-                  className="h-7 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2 font-mono text-micro outline-none placeholder:text-faint focus:border-brand"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2 font-mono text-micro focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                   spellCheck={false}
                 />
                 <input
                   value={model.name ?? ""}
                   onChange={(e) => patchModel(index, { name: e.target.value })}
                   placeholder={t("Model name")}
-                  className="h-7 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2 text-micro outline-none placeholder:text-faint focus:border-brand"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2 text-micro focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
                 />
                 <Tooltip>
                   <TooltipTrigger
@@ -1158,7 +1158,7 @@ function ProviderForm({
                       })
                     }
                     placeholder="128000"
-                    className="h-7 w-24 rounded-md border border-control bg-canvas px-1.5 text-micro outline-none focus:border-brand"
+                    className="h-7 w-24 rounded-md border border-control bg-canvas px-1.5 text-micro focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] focus:border-brand"
                   />
                 </label>
                 <label className="flex items-center gap-1">
@@ -1173,7 +1173,7 @@ function ProviderForm({
                       })
                     }
                     placeholder="16384"
-                    className="h-7 w-24 rounded-md border border-control bg-canvas px-1.5 text-micro outline-none focus:border-brand"
+                    className="h-7 w-24 rounded-md border border-control bg-canvas px-1.5 text-micro focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] focus:border-brand"
                   />
                 </label>
                 <CheckboxField
@@ -1323,7 +1323,7 @@ function PathForm({
           if (e.key === "Enter") onAdd();
         }}
         placeholder={placeholder}
-        className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 font-mono text-label outline-none placeholder:text-faint focus:border-brand"
+        className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 font-mono text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
         spellCheck={false}
       />
       <Button size="md" disabled={busy || !value.trim()} onClick={onAdd}>

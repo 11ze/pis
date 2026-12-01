@@ -186,7 +186,7 @@ export function RightPanel({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("Filter files…")}
             aria-label={t("Filter files…")}
-            className="h-8 min-w-0 flex-1 bg-transparent text-label outline-none placeholder:text-faint"
+            className="h-8 min-w-0 flex-1 bg-transparent text-label placeholder:text-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
           />
         </div>
       ) : null}
