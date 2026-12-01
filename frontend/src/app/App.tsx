@@ -231,9 +231,10 @@ export function App() {
   }, [load]);
 
   useEffect(() => {
-    if (boot) setLocale(boot.settings.language);
+    // The locale comes from Go, which resolves "auto" against the system.
+    if (boot) setLocale(boot.locale);
     if (boot) setPiConfigHash(boot.settings.piConfigHash ?? "");
-  }, [boot?.settings.language, boot?.settings.piConfigHash, boot]);
+  }, [boot?.locale, boot?.settings.piConfigHash, boot]);
 
   // Review pi's configuration once per app session when it changed since the
   // last confirmation. This reads only; the dialog writes after a user action.

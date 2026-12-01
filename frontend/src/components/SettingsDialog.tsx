@@ -1,5 +1,5 @@
 import * as Dialog from "@/components/ui/dialog-compat";
-import { Check, Clipboard, FolderOpen, RefreshCw, Search, X } from "lucide-react";
+import { Check, Clipboard, FolderOpen, Info, RefreshCw, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "../lib/toast";
 
@@ -8,6 +8,7 @@ import { cn } from "../lib/cn";
 import { platformName } from "../lib/format";
 import { t as tr } from "../lib/i18n";
 import type { Bootstrap, Diagnostics, Palette, Theme } from "../lib/types";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { DialogHeader, DialogOverlay, DialogSurface } from "./ui/dialog-shell";
 import { CheckboxField } from "./ui/checkbox";
 import { FormSection } from "./ui/form-section";
@@ -73,6 +74,12 @@ const SECTIONS: SettingsSection[] = [
     group: "general",
     label: "Plan mode",
     keywords: ["Plan", "plannotator", "pi-plan-mode", "planning extension"],
+  },
+  {
+    id: "sandbox",
+    group: "general",
+    label: "Sandbox",
+    keywords: ["Sandbox", "sandbox-exec", "write boundary", "isolation"],
   },
   {
     id: "updates",
@@ -165,6 +172,8 @@ export function SettingsDialog({
   const [section, setSection] = useState("appearance");
   const [query, setQuery] = useState("");
   const [piMounted, setPiMounted] = useState(false);
+  const [widgetConfirm, setWidgetConfirm] = useState(false);
+  const [sandboxConfirm, setSandboxConfirm] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const active = SECTIONS.find((entry) => entry.id === section) ?? SECTIONS[0]!;
@@ -263,6 +272,56 @@ export function SettingsDialog({
     }
   };
 
+  const toggleWidgets = async (checked: boolean) => {
+    setBusy(true);
+    try {
+      await api.setPreferences({ showWidgets: checked });
+      onReload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleSandbox = async (checked: boolean) => {
+    setBusy(true);
+    try {
+      await api.setPreferences({ sandbox: checked });
+      onReload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** One sentence for the guard state; the old two lines said it twice. */
+  const approvalsTitle = () => {
+    if (boot.settings.permissions.policy === "allow") return tr("Approvals are off");
+    if (boot.guard.active) return tr("PiS approvals are on");
+    if (approvals.length > 0) {
+      return tr("{names} decides each tool call", { names: approvals.join(", ") });
+    }
+    return tr("Approvals are off");
+  };
+  const approvalsNote = () => {
+    if (boot.settings.permissions.policy === "allow") {
+      return tr("Allow all turns built-in approvals off.");
+    }
+    if (boot.guard.active) {
+      return approvals.length > 0
+        ? tr("PiS approvals are forced on while {names} is installed; both guards ask.", {
+            names: approvals.join(", "),
+          })
+        : tr("No other guard extension is installed.");
+    }
+    if (approvals.length > 0) {
+      return tr("PiS stays out of the way. Turn Use PiS approvals on to ask as well.");
+    }
+    return tr("Turn Use PiS approvals on to ask before risky calls.");
+  };
+
   const savePref = async (p: Parameters<typeof api.setPreferences>[0]) => {
     setBusy(true);
     try {
@@ -297,624 +356,779 @@ export function SettingsDialog({
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <DialogOverlay />
-        <DialogSurface width="xl">
-          <DialogHeader
-            title={tr("Settings")}
-            description={`PiS ${boot.appVersion} · ${platformName(boot.platform)}`}
-            closeLabel={tr("Close settings")}
-          />
+    <>
+      <Dialog.Root open={open} onOpenChange={onOpenChange}>
+        <Dialog.Portal>
+          <DialogOverlay />
+          <DialogSurface width="xl" className="h-[min(760px,calc(100dvh-64px))]">
+            <DialogHeader
+              title={tr("Settings")}
+              description={`PiS ${boot.appVersion} · ${platformName(boot.platform)}`}
+              closeLabel={tr("Close settings")}
+            />
 
-          <div className="flex min-h-0 flex-1">
-            <nav className="flex w-52 shrink-0 flex-col border-r border-border">
-              <div className="p-3">
-                <div className="relative">
-                  <Search
-                    size={13}
-                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
-                  />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={tr("Search settings…")}
-                    aria-label={tr("Search settings…")}
-                    className="h-8 w-full rounded-md border border-control bg-canvas pl-7 pr-7 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
-                  />
-                  {query ? (
-                    <button
-                      type="button"
-                      onClick={() => setQuery("")}
-                      aria-label={tr("Clear search")}
-                      className="absolute right-1.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-faint hover:bg-surface-2 hover:text-fg"
-                    >
-                      <X size={11} />
-                    </button>
+            <div className="flex min-h-0 flex-1">
+              <nav className="flex w-52 shrink-0 flex-col border-r border-border">
+                <div className="p-3">
+                  <div className="relative h-8">
+                    <Search
+                      size={13}
+                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
+                    />
+                    <input
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={tr("Search settings…")}
+                      aria-label={tr("Search settings…")}
+                      className="h-8 w-full rounded-md border border-control bg-canvas pl-7 pr-7 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
+                    />
+                    {query ? (
+                      <button
+                        type="button"
+                        onClick={() => setQuery("")}
+                        aria-label={tr("Clear search")}
+                        className="absolute right-1.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-faint hover:bg-surface-2 hover:text-fg"
+                      >
+                        <X size={11} />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto scroll-thin px-2 pb-3">
+                  {(["general", "pi"] as const).map((group) => {
+                    const entries = filtered.filter((entry) => entry.group === group);
+                    if (entries.length === 0) return null;
+                    return (
+                      <div key={group} className="mb-3">
+                        <SectionLabel className="px-2 pb-1">
+                          {tr(group === "general" ? "General" : "Pi configuration")}
+                        </SectionLabel>
+                        <ul className="space-y-0.5">
+                          {entries.map((entry) => (
+                            <li key={entry.id}>
+                              <button
+                                type="button"
+                                onClick={() => setSection(entry.id)}
+                                aria-pressed={entry.id === section}
+                                className={cn(
+                                  "flex w-full items-center rounded-md px-2 py-1.5 text-left text-label transition-colors",
+                                  entry.id === section
+                                    ? "bg-surface-2 font-medium text-fg"
+                                    : "text-subtle hover:bg-surface-2 hover:text-fg",
+                                )}
+                              >
+                                <span className="truncate">{tr(entry.label)}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                  {filtered.length === 0 ? (
+                    <p className="px-2 py-3 text-label leading-4 text-faint">
+                      {tr("No settings match")}
+                    </p>
                   ) : null}
                 </div>
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto scroll-thin px-2 pb-3">
-                {(["general", "pi"] as const).map((group) => {
-                  const entries = filtered.filter((entry) => entry.group === group);
-                  if (entries.length === 0) return null;
-                  return (
-                    <div key={group} className="mb-3">
-                      <SectionLabel className="px-2 pb-1">
-                        {tr(group === "general" ? "General" : "Pi configuration")}
-                      </SectionLabel>
-                      <ul className="space-y-0.5">
-                        {entries.map((entry) => (
-                          <li key={entry.id}>
-                            <button
-                              type="button"
-                              onClick={() => setSection(entry.id)}
-                              aria-pressed={entry.id === section}
-                              className={cn(
-                                "flex w-full items-center rounded-md px-2 py-1.5 text-left text-label transition-colors",
-                                entry.id === section
-                                  ? "bg-surface-2 font-medium text-fg"
-                                  : "text-subtle hover:bg-surface-2 hover:text-fg",
-                              )}
-                            >
-                              <span className="truncate">{tr(entry.label)}</span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-                {filtered.length === 0 ? (
-                  <p className="px-2 py-3 text-label leading-4 text-faint">
-                    {tr("No settings match")}
-                  </p>
-                ) : null}
-              </div>
-            </nav>
+              </nav>
 
-            <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto scroll-thin px-5 py-4">
-              {filtered.length === 0 ? (
-                <div className="py-12 text-center text-label text-faint">
-                  {tr("No settings match")}
-                </div>
-              ) : (
-                <>
-                  {section === "appearance" ? (
-                    <FormSection title={tr("Appearance")}>
-                      <div className="flex gap-1.5">
-                        {(["system", "light", "dark"] as const).map((option) => (
-                          <button
-                            key={option}
-                            type="button"
-                            onClick={() => onTheme(option)}
-                            aria-pressed={theme === option}
-                            className={cn(
-                              "flex h-8 items-center gap-1.5 rounded-md border px-3 text-label capitalize transition-colors",
-                              theme === option
-                                ? "border-brand bg-brand-soft text-brand-ink"
-                                : "border-border text-subtle hover:bg-surface-2 hover:text-fg",
-                            )}
-                          >
-                            {theme === option ? <Check size={12} /> : null}
-                            {tr(option.charAt(0).toUpperCase() + option.slice(1))}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="mt-3 border-t border-border pt-3">
-                        <SectionLabel>{tr("Palette")}</SectionLabel>
-                        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                          {PALETTES.map((entry) => (
+              <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto scroll-thin px-5 py-4">
+                {filtered.length === 0 ? (
+                  <div className="py-12 text-center text-label text-faint">
+                    {tr("No settings match")}
+                  </div>
+                ) : (
+                  <>
+                    {section === "appearance" ? (
+                      <FormSection title={tr("Appearance")}>
+                        <div className="flex gap-1.5">
+                          {(["system", "light", "dark"] as const).map((option) => (
                             <button
-                              key={entry.id}
+                              key={option}
                               type="button"
-                              data-palette={entry.id}
-                              onClick={() => onPalette(entry.id)}
-                              aria-pressed={palette === entry.id}
+                              onClick={() => onTheme(option)}
+                              aria-pressed={theme === option}
                               className={cn(
-                                "overflow-hidden rounded-lg border text-left transition-colors",
-                                palette === entry.id
-                                  ? "border-brand ring-1 ring-brand/30"
-                                  : "border-border hover:border-border-strong",
+                                "flex h-8 items-center gap-1.5 rounded-md border px-3 text-label capitalize transition-colors",
+                                theme === option
+                                  ? "border-brand bg-brand-soft text-brand-ink"
+                                  : "border-border text-subtle hover:bg-surface-2 hover:text-fg",
                               )}
                             >
-                              <span className="flex h-8 items-stretch" aria-hidden="true">
-                                <span className="flex-1 bg-canvas" />
-                                <span className="flex-1 bg-surface-2" />
-                                <span className="w-5 bg-brand" />
-                              </span>
-                              <span className="flex items-center justify-between gap-2 bg-surface px-2 py-1.5">
-                                <span className="min-w-0">
-                                  <span className="block truncate text-micro font-medium text-fg">
-                                    {tr(entry.name)}
-                                  </span>
-                                  <span className="block truncate text-micro text-faint">
-                                    {tr(entry.note)}
-                                  </span>
-                                </span>
-                                {palette === entry.id ? (
-                                  <Check size={11} className="shrink-0 text-brand-ink" />
-                                ) : null}
-                              </span>
+                              {theme === option ? <Check size={12} /> : null}
+                              {tr(option.charAt(0).toUpperCase() + option.slice(1))}
                             </button>
                           ))}
                         </div>
-                        <p className="mt-1.5 text-micro leading-4 text-faint">
-                          {tr("The palette applies in both light and dark mode.")}
-                        </p>
-                      </div>
-                      <label className="mt-2.5 flex items-center gap-2 text-label text-subtle">
-                        <span>{tr("Language")}</span>
-                        <Select
-                          value={boot.settings.language === "zh" ? "zh" : "en"}
-                          options={[
-                            { value: "en", label: "English" },
-                            { value: "zh", label: "中文" },
-                          ]}
-                          onValueChange={async (value) => {
-                            setBusy(true);
-                            try {
-                              await api.setPreferences({ language: value });
-                              onReload();
-                            } finally {
-                              setBusy(false);
-                            }
-                          }}
-                          ariaLabel={tr("Language")}
-                          className="w-28"
-                        />
-                      </label>
-                      <CheckboxField
-                        checked={boot.settings.showWidgets}
-                        onCheckedChange={async (checked) => {
-                          setBusy(true);
-                          try {
-                            await api.setPreferences({ showWidgets: checked });
-                            onReload();
-                          } finally {
-                            setBusy(false);
-                          }
-                        }}
-                        className="mt-2.5 flex items-start gap-2 text-label leading-4 text-subtle"
-                        checkboxClassName="mt-0.5"
-                        ariaLabel={tr("Show raw extension widgets")}
-                      >
-                        <span>
-                          {tr("Show raw extension widgets")}
-                          <span className="block text-micro text-faint">
-                            {tr(
-                              "TUI widgets are off by default because they are designed for a terminal, not this layout.",
-                            )}
-                          </span>
-                        </span>
-                      </CheckboxField>
-                    </FormSection>
-                  ) : null}
-
-                  {section === "notifications" ? (
-                    <FormSection
-                      title={tr("Notifications")}
-                      description={tr(
-                        "Notifications appear when background work finishes. PiS never sends prompts or credentials.",
-                      )}
-                    >
-                      <CheckboxField
-                        checked={boot.settings.notifications}
-                        onCheckedChange={async (checked) => {
-                          setBusy(true);
-                          try {
-                            await api.setPreferences({ notifications: checked });
-                            onReload();
-                          } finally {
-                            setBusy(false);
-                          }
-                        }}
-                        className="flex items-start gap-2 text-label leading-4 text-subtle"
-                        checkboxClassName="mt-0.5"
-                        ariaLabel={tr("Desktop notifications")}
-                      >
-                        <span>
-                          {tr("Desktop notifications")}
-                          <span className="block text-micro text-faint">
-                            {tr(
-                              "Notify when a background run finishes. The setting is off if the system does not allow notifications.",
-                            )}
-                          </span>
-                        </span>
-                      </CheckboxField>
-                      <button
-                        type="button"
-                        disabled={busy || !boot.settings.notifications}
-                        onClick={async () => {
-                          try {
-                            await api.notify("test", "PiS", "Notifications are working.");
-                          } catch (err) {
-                            toast.error(err instanceof Error ? err.message : String(err));
-                          }
-                        }}
-                        className="mt-2 h-7 rounded-md border border-control px-2.5 text-micro text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-40"
-                      >
-                        {tr("Test notification")}
-                      </button>
-                    </FormSection>
-                  ) : null}
-
-                  {section === "text" ? (
-                    <FormSection
-                      title={tr("Text and input")}
-                      description={tr(
-                        "Code size covers Markdown code blocks, diffs, tool output, and previews. Interface size scales the whole window.",
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-label text-subtle">
-                        <label className="flex items-center gap-2">
-                          <span>{tr("Code font size")}</span>
+                        <div className="mt-3 border-t border-border pt-3">
+                          <SectionLabel>{tr("Palette")}</SectionLabel>
+                          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                            {PALETTES.map((entry) => (
+                              <button
+                                key={entry.id}
+                                type="button"
+                                data-palette={entry.id}
+                                onClick={() => onPalette(entry.id)}
+                                aria-pressed={palette === entry.id}
+                                className={cn(
+                                  "overflow-hidden rounded-lg border text-left transition-colors",
+                                  palette === entry.id
+                                    ? "border-brand ring-1 ring-brand/30"
+                                    : "border-border hover:border-border-strong",
+                                )}
+                              >
+                                <span className="flex h-8 items-stretch" aria-hidden="true">
+                                  <span className="flex-1 bg-canvas" />
+                                  <span className="flex-1 bg-surface-2" />
+                                  <span className="w-5 bg-brand" />
+                                </span>
+                                <span className="flex items-center justify-between gap-2 bg-surface px-2 py-1.5">
+                                  <span className="min-w-0">
+                                    <span className="block truncate text-micro font-medium text-fg">
+                                      {tr(entry.name)}
+                                    </span>
+                                    <span className="block truncate text-micro text-faint">
+                                      {tr(entry.note)}
+                                    </span>
+                                  </span>
+                                  {palette === entry.id ? (
+                                    <Check size={11} className="shrink-0 text-brand-ink" />
+                                  ) : null}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                          <p className="mt-1.5 text-micro leading-4 text-faint">
+                            {tr("The palette applies in both light and dark mode.")}
+                          </p>
+                        </div>
+                        <label className="mt-2.5 flex items-center gap-2 text-label text-subtle">
+                          <span>{tr("Language")}</span>
                           <Select
-                            value={String(boot.settings.codeFontSize)}
-                            options={CODE_FONT_SIZES.map((size) => ({
-                              value: String(size),
-                              label: `${size}px`,
-                            }))}
-                            onValueChange={(value) =>
-                              void savePref({ codeFontSize: Number(value) })
+                            value={
+                              boot.settings.language === "zh" || boot.settings.language === "en"
+                                ? boot.settings.language
+                                : "auto"
                             }
-                            ariaLabel={tr("Code font size")}
-                            disabled={busy}
-                            className="w-24"
-                          />
-                        </label>
-                        <label className="flex items-center gap-2">
-                          <span>{tr("Interface size")}</span>
-                          <Select
-                            value={String(boot.settings.uiFontSize)}
-                            options={UI_SIZES.map((size) => ({
-                              value: String(size),
-                              label: `${Math.round((size / 14) * 100)}%`,
-                            }))}
-                            onValueChange={(value) => void savePref({ uiFontSize: Number(value) })}
-                            ariaLabel={tr("Interface size")}
-                            disabled={busy}
-                            className="w-24"
-                          />
-                        </label>
-                        <CheckboxField
-                          checked={boot.settings.sendOnEnter}
-                          disabled={busy}
-                          onCheckedChange={(checked) => void savePref({ sendOnEnter: checked })}
-                          className="flex items-start gap-2 leading-4"
-                          checkboxClassName="mt-0.5"
-                          ariaLabel={tr("Send on Enter")}
-                        >
-                          <span>
-                            {tr("Send on Enter")}
-                            <span className="block text-micro text-faint">
-                              {tr("Off: ⌘Enter sends and Enter adds a line.")}
-                            </span>
-                          </span>
-                        </CheckboxField>
-                      </div>
-                    </FormSection>
-                  ) : null}
-
-                  {section === "executable" ? (
-                    <FormSection
-                      title={tr("pi executable")}
-                      description={tr(
-                        "PiS uses the pi you already have. It never installs or updates it.",
-                      )}
-                    >
-                      <div className="flex gap-2">
-                        <input
-                          value={path}
-                          onChange={(e) => setPath(e.target.value)}
-                          placeholder={tr("Auto-detect pi")}
-                          className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
-                          spellCheck={false}
-                        />
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={savePath}
-                          className="h-8 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-50"
-                        >
-                          {tr("Use path")}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy || checking}
-                          onClick={check}
-                          className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-50"
-                        >
-                          <RefreshCw size={12} className={checking ? "animate-spin" : ""} />
-                          {tr("Check")}
-                        </button>
-                      </div>
-                      <div className="mt-2 flex items-center gap-2 text-label text-faint">
-                        <span
-                          className={cn(
-                            "size-1.5 rounded-full",
-                            boot.pi.compatible
-                              ? "bg-success"
-                              : boot.pi.found
-                                ? "bg-danger"
-                                : "bg-faint",
-                          )}
-                        />
-                        {boot.pi.checking
-                          ? tr("Looking for pi…")
-                          : boot.pi.found
-                            ? `pi ${boot.pi.version} · ${boot.pi.path}`
-                            : tr("pi was not found")}
-                      </div>
-                      {boot.pi.error ? (
-                        <p className="mt-1.5 text-label leading-4 text-danger">{boot.pi.error}</p>
-                      ) : null}
-                    </FormSection>
-                  ) : null}
-
-                  {section === "approvals" ? (
-                    <FormSection
-                      title={tr("Approvals")}
-                      description={tr(
-                        "PiS can ask before destructive or out-of-workspace actions. It never replaces an existing guard unless you enable it here.",
-                      )}
-                    >
-                      <div className="flex flex-wrap gap-1.5">
-                        {(
-                          [
-                            ["smart", "Smart"],
-                            ["ask", "Ask all"],
-                            ["allow", "Allow all"],
-                          ] as const
-                        ).map(([value, label]) => (
-                          <button
-                            key={value}
-                            type="button"
-                            onClick={async () => {
+                            options={[
+                              { value: "auto", label: tr("Automatic") },
+                              { value: "en", label: "English" },
+                              { value: "zh", label: "中文" },
+                            ]}
+                            onValueChange={async (value) => {
                               setBusy(true);
                               try {
-                                await api.setPreferences({
-                                  policy: value,
-                                  guardDisabled: false,
-                                  guardForce: value !== "allow" && approvals.length > 0,
-                                });
+                                await api.setPreferences({ language: value });
                                 onReload();
                               } finally {
                                 setBusy(false);
                               }
                             }}
-                            className={cn(
-                              "h-8 rounded-md border px-3 text-label transition-colors",
-                              boot.settings.permissions.policy === value
-                                ? "border-brand/40 bg-brand-soft text-brand-ink"
-                                : "border-border text-subtle hover:bg-surface-2 hover:text-fg",
-                            )}
-                          >
-                            {tr(label)}
-                          </button>
-                        ))}
-                      </div>
-                      <CheckboxField
-                        checked={boot.guard.active}
-                        onCheckedChange={async (checked) => {
-                          setBusy(true);
-                          try {
-                            await api.setPreferences({
-                              guardDisabled: !checked,
-                              guardForce: checked,
-                              policy:
-                                checked && boot.settings.permissions.policy === "allow"
-                                  ? "smart"
-                                  : undefined,
-                            });
-                            onReload();
-                          } finally {
-                            setBusy(false);
-                          }
-                        }}
-                        className="mt-2.5 flex items-start gap-2 text-label leading-4 text-subtle"
-                        checkboxClassName="mt-0.5"
-                        ariaLabel={tr("Use PiS approvals")}
-                      >
-                        <span>
-                          {tr("Use PiS approvals")}
-                          <span className="block text-micro text-faint">
-                            {approvals.length
-                              ? tr(
-                                  "Another guard is present ({names}); built-in approvals stay off unless enabled.",
-                                  { names: approvals.join(", ") },
-                                )
-                              : tr(
-                                  "Destructive shell commands, sensitive files, and edits outside the project ask first.",
-                                )}
-                          </span>
-                        </span>
-                      </CheckboxField>
-                      {approvals.length > 0 ? (
-                        <p className="mt-1.5 rounded-md border border-warning/25 bg-warning/5 px-2 py-1.5 text-micro leading-4 text-warning">
-                          {tr("Detected: {names}. Both guards are never enabled by default.", {
-                            names: approvals.join(", "),
-                          })}
-                        </p>
-                      ) : null}
-                      {sandboxes.length > 0 ? (
+                            ariaLabel={tr("Language")}
+                            className="w-28"
+                          />
+                        </label>
                         <p className="mt-1.5 text-micro leading-4 text-faint">
-                          {tr(
-                            "A sandbox is present ({names}). It limits what a command can reach; PiS approvals stay available for destructive commands inside the project.",
-                            { names: sandboxes.join(", ") },
-                          )}
+                          {tr("Automatic follows the system language and falls back to English.")}
                         </p>
-                      ) : null}
-                    </FormSection>
-                  ) : null}
-
-                  {section === "plan" ? (
-                    <FormSection
-                      title={tr("Plan mode")}
-                      description={tr(
-                        "Plan mode keeps planning read-only: it may write one plan file and nothing else. Pick which implementation the Plan button uses.",
-                      )}
-                    >
-                      <div className="flex flex-col gap-1.5">
-                        {[
-                          {
-                            mode: "pis",
-                            label: tr("PiS built-in"),
-                            note: tr(
-                              "Read-only tools, one plan file, and an approval step. Works with every pi install.",
-                            ),
-                          },
-                          ...(boot.plan.installed ?? []).map((pkg) => ({
-                            mode: pkg.mode,
-                            label: pkg.mode === "plannotator" ? "Plannotator" : "pi-plan-mode",
-                            note: pkg.source,
-                          })),
-                        ].map((option) => {
-                          const selected = boot.plan.mode === option.mode;
-                          return (
-                            <button
-                              key={option.mode}
-                              type="button"
-                              disabled={busy}
-                              onClick={async () => {
-                                setBusy(true);
-                                try {
-                                  await api.setPreferences({ planMode: option.mode });
-                                  onReload();
-                                } catch (err) {
-                                  toast.error(err instanceof Error ? err.message : String(err));
-                                } finally {
-                                  setBusy(false);
-                                }
-                              }}
-                              className={cn(
-                                "rounded-md border px-3 py-2 text-left transition-colors disabled:opacity-50",
-                                selected
-                                  ? "border-brand/40 bg-brand-soft text-brand-ink"
-                                  : "border-border text-subtle hover:bg-surface-2 hover:text-fg",
+                        <CheckboxField
+                          checked={boot.settings.showWidgets}
+                          onCheckedChange={(checked) => {
+                            // A raw TUI widget can draw over the app or throw.
+                            // Enabling it is a deliberate second step.
+                            if (checked) {
+                              setWidgetConfirm(true);
+                              return;
+                            }
+                            void toggleWidgets(false);
+                          }}
+                          className="mt-2.5 flex items-start gap-2 text-label leading-4 text-subtle"
+                          checkboxClassName="mt-0.5"
+                          ariaLabel={tr("Show raw extension widgets")}
+                        >
+                          <span>
+                            {tr("Show raw extension widgets")}
+                            <span className="block text-micro text-faint">
+                              {tr(
+                                "Terminal widgets may not render here. They can overlap the app or break it.",
                               )}
-                            >
-                              <span className="block text-label font-medium">{option.label}</span>
-                              <span className="mt-0.5 block truncate text-micro text-faint">
-                                {option.note}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {(boot.plan.installed ?? []).length === 0 ? (
-                        <p className="mt-2 text-micro leading-4 text-faint">
-                          {tr(
-                            "No planning extension found. Install pi-plan-mode or Plannotator, then reopen Settings.",
-                          )}
-                        </p>
-                      ) : (
-                        <p className="mt-2 rounded-md border border-warning/25 bg-warning/5 px-2 py-1.5 text-micro leading-4 text-warning">
-                          {tr(
-                            "The Plan button uses only the selected implementation. Other extensions stay installed and can still be used from their own commands.",
-                          )}
-                        </p>
-                      )}
-                    </FormSection>
-                  ) : null}
+                            </span>
+                          </span>
+                        </CheckboxField>
+                      </FormSection>
+                    ) : null}
 
-                  {section === "updates" ? (
-                    <FormSection
-                      title={tr("Updates")}
-                      description={tr(
-                        "Updates come from GitHub Releases. PiS checks once a day in the background.",
-                      )}
-                    >
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={busy || updating}
-                          onClick={async () => {
+                    {section === "notifications" ? (
+                      <FormSection
+                        title={tr("Notifications")}
+                        description={tr(
+                          "Notifications appear when background work finishes. PiS never sends prompts or credentials.",
+                        )}
+                      >
+                        <CheckboxField
+                          checked={boot.settings.notifications}
+                          onCheckedChange={async (checked) => {
                             setBusy(true);
-                            setUpdating(true);
                             try {
-                              await api.checkUpdates();
-                            } catch (err) {
-                              toast.error(err instanceof Error ? err.message : String(err));
+                              await api.setPreferences({ notifications: checked });
+                              onReload();
                             } finally {
-                              setUpdating(false);
                               setBusy(false);
                             }
                           }}
-                          className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-50"
+                          className="flex items-start gap-2 text-label leading-4 text-subtle"
+                          checkboxClassName="mt-0.5"
+                          ariaLabel={tr("Desktop notifications")}
                         >
-                          <RefreshCw size={12} className={updating ? "animate-spin" : ""} />
-                          {tr("Check for updates…")}
+                          <span>
+                            {tr("Desktop notifications")}
+                            <span className="block text-micro text-faint">
+                              {tr(
+                                "Notify when a background run finishes. The setting is off if the system does not allow notifications.",
+                              )}
+                            </span>
+                          </span>
+                        </CheckboxField>
+                        <button
+                          type="button"
+                          disabled={busy || !boot.settings.notifications}
+                          onClick={async () => {
+                            try {
+                              await api.notify("test", "PiS", "Notifications are working.");
+                            } catch (err) {
+                              toast.error(err instanceof Error ? err.message : String(err));
+                            }
+                          }}
+                          className="mt-2 h-7 rounded-md border border-control px-2.5 text-micro text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-40"
+                        >
+                          {tr("Test notification")}
                         </button>
-                        <span className="text-micro text-faint">PiS {boot.appVersion}</span>
-                      </div>
-                    </FormSection>
-                  ) : null}
+                      </FormSection>
+                    ) : null}
 
-                  {section === "diagnostics" ? (
-                    <FormSection
-                      title={tr("Diagnostics")}
-                      description={tr(
-                        "Paths and versions only. Prompts and credentials are never included.",
-                      )}
-                    >
-                      <div className="rounded-lg border border-border bg-canvas p-3 font-mono text-micro leading-5 text-subtle">
-                        <div className="truncate">data {diag?.dataDir ?? boot.dataDir}</div>
-                        <div className="truncate">settings {diag?.settings ?? "settings.json"}</div>
-                        {diag?.settingsError ? (
-                          <div className="text-danger">{diag.settingsError}</div>
+                    {section === "text" ? (
+                      <FormSection
+                        title={tr("Text and input")}
+                        description={tr(
+                          "Code size covers Markdown code blocks, diffs, tool output, and previews. Interface size scales the whole window.",
+                        )}
+                      >
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-label text-subtle">
+                          <label className="flex items-center gap-2">
+                            <span>{tr("Code font size")}</span>
+                            <Select
+                              value={String(boot.settings.codeFontSize)}
+                              options={CODE_FONT_SIZES.map((size) => ({
+                                value: String(size),
+                                label: `${size}px`,
+                              }))}
+                              onValueChange={(value) =>
+                                void savePref({ codeFontSize: Number(value) })
+                              }
+                              ariaLabel={tr("Code font size")}
+                              disabled={busy}
+                              className="w-24"
+                            />
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <span>{tr("Interface size")}</span>
+                            <Select
+                              value={String(boot.settings.uiFontSize)}
+                              options={UI_SIZES.map((size) => ({
+                                value: String(size),
+                                label: `${Math.round((size / 14) * 100)}%`,
+                              }))}
+                              onValueChange={(value) =>
+                                void savePref({ uiFontSize: Number(value) })
+                              }
+                              ariaLabel={tr("Interface size")}
+                              disabled={busy}
+                              className="w-24"
+                            />
+                          </label>
+                          <CheckboxField
+                            checked={boot.settings.sendOnEnter}
+                            disabled={busy}
+                            onCheckedChange={(checked) => void savePref({ sendOnEnter: checked })}
+                            className="flex items-start gap-2 leading-4"
+                            checkboxClassName="mt-0.5"
+                            ariaLabel={tr("Send on Enter")}
+                          >
+                            <span>
+                              {tr("Send on Enter")}
+                              <span className="block text-micro text-faint">
+                                {tr("Off: ⌘Enter sends and Enter adds a line.")}
+                              </span>
+                            </span>
+                          </CheckboxField>
+                        </div>
+                      </FormSection>
+                    ) : null}
+
+                    {section === "executable" ? (
+                      <FormSection
+                        title={tr("pi executable")}
+                        description={tr(
+                          "PiS uses the pi you already have. It never installs or updates it.",
+                        )}
+                      >
+                        <div className="flex gap-2">
+                          <input
+                            value={path}
+                            onChange={(e) => setPath(e.target.value)}
+                            placeholder={tr("Auto-detect pi")}
+                            className="h-8 min-w-0 flex-1 rounded-md border border-control bg-canvas px-2.5 text-label focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] placeholder:text-faint focus:border-brand"
+                            spellCheck={false}
+                          />
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={savePath}
+                            className="h-8 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-50"
+                          >
+                            {tr("Use path")}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || checking}
+                            onClick={check}
+                            className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-50"
+                          >
+                            <RefreshCw size={12} className={checking ? "animate-spin" : ""} />
+                            {tr("Check")}
+                          </button>
+                        </div>
+                        <div className="mt-2 flex items-center gap-2 text-label text-faint">
+                          <span
+                            className={cn(
+                              "size-1.5 rounded-full",
+                              boot.pi.compatible
+                                ? "bg-success"
+                                : boot.pi.found
+                                  ? "bg-danger"
+                                  : "bg-faint",
+                            )}
+                          />
+                          {boot.pi.checking
+                            ? tr("Looking for pi…")
+                            : boot.pi.found
+                              ? `pi ${boot.pi.version} · ${boot.pi.path}`
+                              : tr("pi was not found")}
+                        </div>
+                        {boot.pi.error ? (
+                          <p className="mt-1.5 text-label leading-4 text-danger">{boot.pi.error}</p>
                         ) : null}
-                        {diag?.notes.map((note) => (
-                          <div key={note} className="text-faint">
-                            {note}
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-2 flex gap-2">
-                        <button
-                          type="button"
-                          onClick={copyReport}
-                          className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg"
-                        >
-                          <Clipboard size={12} />
-                          {tr("Copy report")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => api.reveal(boot.dataDir)}
-                          className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg"
-                        >
-                          <FolderOpen size={12} />
-                          {tr("Reveal data folder")}
-                        </button>
-                      </div>
-                    </FormSection>
-                  ) : null}
-                </>
-              )}
+                      </FormSection>
+                    ) : null}
 
-              {piMounted ? (
-                <div className={active.group === "pi" && filtered.length > 0 ? "" : "hidden"}>
-                  <p className="mb-3 text-label leading-4 text-faint">
-                    {tr(
-                      "These controls read and write pi's own settings. The file paths are shown below.",
-                    )}
-                  </p>
-                  <PiConfigPanel
-                    workspace={workspace}
-                    confirmedHash={confirmedHash}
-                    onConfirmed={onConfirmed}
-                    onOpenMCP={onMCP}
-                    onLogin={onLogin}
-                    embedded
-                    section={active.group === "pi" ? (active.id as PiConfigSection) : "defaults"}
-                  />
-                </div>
-              ) : null}
+                    {section === "approvals" ? (
+                      <FormSection
+                        title={tr("Approvals")}
+                        description={tr(
+                          "PiS can ask before a destructive command, a sensitive file, or an edit outside the project.",
+                        )}
+                      >
+                        <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-2/60 px-3 py-2.5">
+                          <span
+                            className={cn(
+                              "mt-1 size-1.5 shrink-0 rounded-full",
+                              boot.guard.active ? "bg-brand" : "bg-faint",
+                            )}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-label font-medium text-fg">{approvalsTitle()}</p>
+                            <p className="mt-0.5 text-micro leading-4 text-faint">
+                              {approvalsNote()}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              ["smart", "Smart", "Risky calls ask first."],
+                              ["ask", "Ask all", "Every tool call asks."],
+                              ["allow", "Allow all", "No prompts; approvals off."],
+                            ] as const
+                          ).map(([value, label, note]) => {
+                            const selected = boot.settings.permissions.policy === value;
+                            return (
+                              <button
+                                key={value}
+                                type="button"
+                                disabled={busy}
+                                aria-pressed={selected}
+                                onClick={async () => {
+                                  setBusy(true);
+                                  try {
+                                    // A policy never enables the guard; the
+                                    // checkbox above does.
+                                    await api.setPreferences({
+                                      policy: value,
+                                      guardDisabled: value === "allow",
+                                      guardForce: false,
+                                    });
+                                    onReload();
+                                  } catch (err) {
+                                    toast.error(err instanceof Error ? err.message : String(err));
+                                  } finally {
+                                    setBusy(false);
+                                  }
+                                }}
+                                className={cn(
+                                  "rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-50",
+                                  selected
+                                    ? "border-brand/40 bg-brand-soft"
+                                    : "border-border hover:bg-surface-2",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "flex items-center gap-1 text-label font-medium",
+                                    selected ? "text-brand-ink" : "text-fg",
+                                  )}
+                                >
+                                  {selected ? <Check size={11} /> : null}
+                                  {tr(label)}
+                                </span>
+                                <span className="mt-0.5 block text-micro leading-4 text-faint">
+                                  {tr(note)}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <CheckboxField
+                          checked={boot.guard.active}
+                          disabled={busy || boot.settings.permissions.policy === "allow"}
+                          onCheckedChange={async (checked) => {
+                            setBusy(true);
+                            try {
+                              // Checked forces the guard on beside another
+                              // approval extension; unchecked turns it off.
+                              await api.setPreferences({
+                                guardDisabled: !checked,
+                                guardForce: checked,
+                              });
+                              onReload();
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                          className="mt-3 flex items-start gap-2 border-t border-border pt-3 text-label leading-4 text-subtle"
+                          checkboxClassName="mt-0.5"
+                          ariaLabel={tr("Use PiS approvals")}
+                        >
+                          <span>
+                            {tr("Use PiS approvals")}
+                            <span className="block text-micro text-faint">
+                              {tr(
+                                "Smart covers destructive shell commands, sensitive files, and edits outside the workspace. It is a rule check, not a sandbox.",
+                              )}
+                            </span>
+                          </span>
+                        </CheckboxField>
+                        {sandboxes.length > 0 ? (
+                          <p className="mt-1.5 text-micro leading-4 text-faint">
+                            {tr(
+                              "A sandbox is also installed ({names}). It limits reach; PiS approvals still cover destructive commands inside the project.",
+                              { names: sandboxes.join(", ") },
+                            )}
+                          </p>
+                        ) : null}
+                      </FormSection>
+                    ) : null}
+
+                    {section === "plan" ? (
+                      <FormSection
+                        title={tr("Plan mode")}
+                        description={tr(
+                          "Planning stays read-only: one plan file, then an approval step. Choose what the Plan button runs.",
+                        )}
+                      >
+                        <div className="flex flex-col gap-1.5">
+                          {[
+                            {
+                              mode: "pis",
+                              label: tr("PiS built-in"),
+                              note: tr(
+                                "Read-only tools, one plan file, and an approval step. Works with every pi install.",
+                              ),
+                            },
+                            ...(boot.plan.installed ?? []).map((pkg) => ({
+                              mode: pkg.mode,
+                              label: pkg.mode === "plannotator" ? "Plannotator" : "pi-plan-mode",
+                              note: tr("Installed · {source}", { source: pkg.source }),
+                            })),
+                          ].map((option) => {
+                            const selected = boot.plan.mode === option.mode;
+                            return (
+                              <button
+                                key={option.mode}
+                                type="button"
+                                disabled={busy}
+                                aria-pressed={selected}
+                                onClick={async () => {
+                                  setBusy(true);
+                                  try {
+                                    await api.setPreferences({ planMode: option.mode });
+                                    onReload();
+                                  } catch (err) {
+                                    toast.error(err instanceof Error ? err.message : String(err));
+                                  } finally {
+                                    setBusy(false);
+                                  }
+                                }}
+                                className={cn(
+                                  "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors disabled:opacity-50",
+                                  selected
+                                    ? "border-brand/40 bg-brand-soft"
+                                    : "border-border hover:bg-surface-2",
+                                )}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border",
+                                    selected
+                                      ? "border-brand bg-brand text-brand-fg"
+                                      : "border-control",
+                                  )}
+                                >
+                                  {selected ? <Check size={9} strokeWidth={3} /> : null}
+                                </span>
+                                <span className="min-w-0">
+                                  <span
+                                    className={cn(
+                                      "block text-label font-medium",
+                                      selected ? "text-brand-ink" : "text-fg",
+                                    )}
+                                  >
+                                    {option.label}
+                                  </span>
+                                  <span className="mt-0.5 block truncate text-micro text-faint">
+                                    {option.note}
+                                  </span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {(boot.plan.installed ?? []).length === 0 ? (
+                          <p className="mt-2 text-micro leading-4 text-faint">
+                            {tr(
+                              "No planning extension found. Install pi-plan-mode or Plannotator, then reopen Settings.",
+                            )}
+                          </p>
+                        ) : (
+                          <p className="mt-2 flex items-start gap-2 text-micro leading-4 text-faint">
+                            <Info size={12} className="mt-px shrink-0" aria-hidden="true" />
+                            {tr(
+                              "The Plan button uses only the option you select. Other extensions stay installed and keep their own commands.",
+                            )}
+                          </p>
+                        )}
+                      </FormSection>
+                    ) : null}
+
+                    {section === "sandbox" ? (
+                      <FormSection
+                        title={tr("Sandbox")}
+                        description={tr(
+                          "Confine every pi process to the project folder. A write outside it fails. Reads, credentials, and the network stay open.",
+                        )}
+                      >
+                        <div className="flex items-start gap-2.5 rounded-lg border border-border px-3 py-2.5">
+                          <CheckboxField
+                            checked={boot.settings.sandbox}
+                            disabled={busy || !boot.guard.sandboxSupported}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSandboxConfirm(true);
+                                return;
+                              }
+                              void toggleSandbox(false);
+                            }}
+                            className="flex items-start gap-2.5 text-label leading-4 text-subtle"
+                            checkboxClassName="mt-0.5"
+                            ariaLabel={tr("Sandbox pi processes")}
+                          >
+                            <span>
+                              {tr("Sandbox pi processes")}
+                              <span className="block text-micro leading-4 text-faint">
+                                {tr(
+                                  "Applies to new chats. Open chats keep the boundary they started with.",
+                                )}
+                              </span>
+                            </span>
+                          </CheckboxField>
+                        </div>
+                        {!boot.guard.sandboxSupported ? (
+                          <p className="mt-1.5 text-micro leading-4 text-faint">
+                            {tr("The sandbox needs macOS with sandbox-exec.")}
+                          </p>
+                        ) : null}
+                        <div className="mt-3">
+                          <SectionLabel>{tr("A command can write in")}</SectionLabel>
+                          <ul className="mt-1.5 divide-y divide-border overflow-hidden rounded-lg border border-border text-micro">
+                            {[
+                              [
+                                tr("The project folder"),
+                                workspace ?? boot.settings.lastWorkspace ?? "—",
+                              ],
+                              [tr("pi's own configuration and sessions"), "~/.pi/agent"],
+                              [tr("The plan file and temporary storage"), "TMPDIR"],
+                            ].map(([label, path]) => (
+                              <li
+                                key={label}
+                                className="flex items-center justify-between gap-3 bg-surface px-2.5 py-2"
+                              >
+                                <span className="text-subtle">{label}</span>
+                                <span className="truncate font-mono text-faint">{path}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <p className="mt-2 flex items-start gap-2 text-micro leading-4 text-faint">
+                          <Info size={12} className="mt-px shrink-0" aria-hidden="true" />
+                          {tr(
+                            "A build that writes a cache outside these folders fails. Turn the sandbox off for that project.",
+                          )}
+                        </p>
+                      </FormSection>
+                    ) : null}
+
+                    {section === "updates" ? (
+                      <FormSection
+                        title={tr("Updates")}
+                        description={tr(
+                          "Updates come from GitHub Releases. PiS checks once a day in the background.",
+                        )}
+                      >
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={busy || updating}
+                            onClick={async () => {
+                              setBusy(true);
+                              setUpdating(true);
+                              try {
+                                await api.checkUpdates();
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : String(err));
+                              } finally {
+                                setUpdating(false);
+                                setBusy(false);
+                              }
+                            }}
+                            className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-50"
+                          >
+                            <RefreshCw size={12} className={updating ? "animate-spin" : ""} />
+                            {tr("Check for updates…")}
+                          </button>
+                          <span className="text-micro text-faint">PiS {boot.appVersion}</span>
+                        </div>
+                      </FormSection>
+                    ) : null}
+
+                    {section === "diagnostics" ? (
+                      <FormSection
+                        title={tr("Diagnostics")}
+                        description={tr(
+                          "Paths and versions only. Prompts and credentials are never included.",
+                        )}
+                      >
+                        <div className="rounded-lg border border-border bg-canvas p-3 font-mono text-micro leading-5 text-subtle">
+                          <div className="truncate">data {diag?.dataDir ?? boot.dataDir}</div>
+                          <div className="truncate">
+                            settings {diag?.settings ?? "settings.json"}
+                          </div>
+                          {diag?.settingsError ? (
+                            <div className="text-danger">{diag.settingsError}</div>
+                          ) : null}
+                          {diag?.notes.map((note) => (
+                            <div key={note} className="text-faint">
+                              {note}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={copyReport}
+                            className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg"
+                          >
+                            <Clipboard size={12} />
+                            {tr("Copy report")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => api.reveal(boot.dataDir)}
+                            className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg"
+                          >
+                            <FolderOpen size={12} />
+                            {tr("Reveal data folder")}
+                          </button>
+                        </div>
+                      </FormSection>
+                    ) : null}
+                  </>
+                )}
+
+                {piMounted ? (
+                  <div className={active.group === "pi" && filtered.length > 0 ? "" : "hidden"}>
+                    <p className="mb-3 text-label leading-4 text-faint">
+                      {tr(
+                        "These controls read and write pi's own settings. The file paths are shown below.",
+                      )}
+                    </p>
+                    <PiConfigPanel
+                      workspace={workspace}
+                      confirmedHash={confirmedHash}
+                      onConfirmed={onConfirmed}
+                      onOpenMCP={onMCP}
+                      onLogin={onLogin}
+                      embedded
+                      section={active.group === "pi" ? (active.id as PiConfigSection) : "defaults"}
+                    />
+                  </div>
+                ) : null}
+              </div>
             </div>
-          </div>
-        </DialogSurface>
-      </Dialog.Portal>
-    </Dialog.Root>
+          </DialogSurface>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <ConfirmDialog
+        open={widgetConfirm}
+        onOpenChange={setWidgetConfirm}
+        title={tr("Show raw extension widgets?")}
+        message={tr(
+          "These widgets are drawn for a terminal. In this window they may not render, may overlap the interface, or may break the app. You can turn them off again here.",
+        )}
+        confirmLabel={tr("Show widgets")}
+        danger
+        busy={busy}
+        onConfirm={async () => {
+          setWidgetConfirm(false);
+          await toggleWidgets(true);
+        }}
+      />
+      <ConfirmDialog
+        open={sandboxConfirm}
+        onOpenChange={setSandboxConfirm}
+        title={tr("Sandbox new chats?")}
+        message={tr(
+          "Every new pi process can write only inside the project, pi's own folders, the plan file, and temporary storage. A command that writes anywhere else fails until you turn the sandbox off.",
+        )}
+        confirmLabel={tr("Turn on sandbox")}
+        busy={busy}
+        onConfirm={async () => {
+          setSandboxConfirm(false);
+          await toggleSandbox(true);
+        }}
+      />
+    </>
   );
 }

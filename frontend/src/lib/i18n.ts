@@ -116,8 +116,7 @@ const zh: Record<string, string> = {
   "Test notification": "测试通知",
   "Notifications are working.": "通知工作正常。",
   "Show raw extension widgets": "显示原始扩展组件",
-  "TUI widgets are off by default because they are designed for a terminal, not this layout.":
-    "TUI 组件默认关闭，因为它们是为终端设计的，不适合此布局。",
+
   Providers: "提供商",
   "MCP servers…": "MCP 服务器…",
   "Choose a provider": "选择提供商",
@@ -140,8 +139,55 @@ const zh: Record<string, string> = {
   "Ask all": "全部询问",
   "Allow all": "全部允许",
   "Use PiS approvals": "使用 PiS 审批",
-  "Another guard is present (cc-safety-net); built-in approvals stay off unless enabled.":
-    "检测到另一个防护（cc-safety-net）；除非启用，否则内置审批保持关闭。",
+  "PiS approvals are on": "PiS 审批已开启",
+  "PiS approvals are off": "PiS 审批已关闭",
+  "Turn Use PiS approvals on to ask before risky calls.":
+    "打开「使用 PiS 审批」后，有风险的调用会先询问。",
+  "Approvals are off": "审批已关闭",
+  "{names} decides each tool call": "{names} 决定每次工具调用",
+  "No other guard extension is installed.": "未安装其他防护扩展。",
+  "Allow all turns built-in approvals off.": "「全部允许」会关闭内置审批。",
+  "PiS approvals are forced on while {names} is installed; both guards ask.":
+    "安装 {names} 时 PiS 审批被强制开启；两个防护都会询问。",
+  "PiS stays out of the way. Turn Use PiS approvals on to ask as well.":
+    "PiS 不重复提示。打开「使用 PiS 审批」即可同时询问。",
+  "PiS can ask before a destructive command, a sensitive file, or an edit outside the project.":
+    "PiS 可在破坏性命令、敏感文件或项目外编辑前询问。",
+  "Risky calls ask first.": "有风险的调用先询问。",
+  "Every tool call asks.": "每次工具调用都询问。",
+  "No prompts; approvals off.": "不提示，关闭审批。",
+  "Smart covers destructive shell commands, sensitive files, and edits outside the workspace. It is a rule check, not a sandbox.":
+    "智能模式覆盖破坏性 shell 命令、敏感文件和项目外编辑。这是规则检查，不是沙箱。",
+  "A sandbox is also installed ({names}). It limits reach; PiS approvals still cover destructive commands inside the project.":
+    "还安装了沙箱（{names}）。沙箱限制范围；项目内的破坏性命令仍由 PiS 审批把关。",
+  "Confine every pi process to the project folder. A write outside it fails. Reads, credentials, and the network stay open.":
+    "把每个 pi 进程限制在项目文件夹内。写到其他位置会失败。读取、凭据和网络保持开放。",
+  "Sandbox pi processes": "沙箱运行 pi 进程",
+  "Applies to new chats. Open chats keep the boundary they started with.":
+    "只对新对话生效。已打开的对话保持启动时的边界。",
+  "The sandbox needs macOS with sandbox-exec.": "沙箱需要 macOS 和 sandbox-exec。",
+  "A command can write in": "命令可以写入",
+  "The project folder": "项目文件夹",
+  "pi's own configuration and sessions": "pi 自己的配置和会话",
+  "The plan file and temporary storage": "计划文件和临时存储",
+  "A build that writes a cache outside these folders fails. Turn the sandbox off for that project.":
+    "在以上位置之外写缓存的构建会失败。请为该项目的沙箱关闭。",
+  "Sandbox new chats?": "对新对话启用沙箱？",
+  "Every new pi process can write only inside the project, pi's own folders, the plan file, and temporary storage. A command that writes anywhere else fails until you turn the sandbox off.":
+    "每个新的 pi 进程只能写入项目、pi 自己的文件夹、计划文件和临时存储。关闭沙箱前，写到其他位置的命令会失败。",
+  "Turn on sandbox": "启用沙箱",
+  Sandbox: "沙箱",
+  "sandbox-exec": "sandbox-exec",
+  "write boundary": "写入边界",
+  isolation: "隔离",
+  "Show raw extension widgets?": "显示原始扩展组件？",
+  "These widgets are drawn for a terminal. In this window they may not render, may overlap the interface, or may break the app. You can turn them off again here.":
+    "这些组件为终端绘制。在此窗口中它们可能无法渲染、遮挡界面，甚至破坏应用。你可以在这里重新关闭。",
+  "Show widgets": "显示组件",
+  "Automatic follows the system language and falls back to English.":
+    "「自动」跟随系统语言，没有匹配时回退到英文。",
+  "Terminal widgets may not render here. They can overlap the app or break it.":
+    "终端组件在这里可能无法渲染，可能遮挡界面或破坏应用。",
   "Close settings": "关闭设置",
   "Support report copied": "支持报告已复制",
   "Could not access the clipboard": "无法访问剪贴板",
@@ -188,15 +234,16 @@ const zh: Record<string, string> = {
     "计划模式结束，当前会话开始执行这个计划。请先在会话记录中审阅；取消则继续保持只读。",
   "Implement plan": "实现计划",
   "Plan mode": "计划模式",
-  "Plan mode keeps planning read-only: it may write one plan file and nothing else. Pick which implementation the Plan button uses.":
-    "计划模式让规划保持只读：它只能写一个计划文件，不能写其他文件。这里选择「计划」按钮使用哪套实现。",
+  "Planning stays read-only: one plan file, then an approval step. Choose what the Plan button runs.":
+    "规划保持只读：一个计划文件，然后一步批准。这里选择「计划」按钮使用哪套实现。",
+  "Installed · {source}": "已安装 · {source}",
   "PiS built-in": "PiS 内置",
   "Read-only tools, one plan file, and an approval step. Works with every pi install.":
     "只读工具、一个计划文件和一步批准。适用于任何 pi 安装。",
   "No planning extension found. Install pi-plan-mode or Plannotator, then reopen Settings.":
     "未找到计划扩展。安装 pi-plan-mode 或 Plannotator 后重新打开设置。",
-  "The Plan button uses only the selected implementation. Other extensions stay installed and can still be used from their own commands.":
-    "「计划」按钮只使用所选的实现。其他扩展保持安装，仍可通过它们自己的命令使用。",
+  "The Plan button uses only the option you select. Other extensions stay installed and keep their own commands.":
+    "「计划」按钮只使用所选的选项。其他扩展保持安装，仍可通过它们自己的命令使用。",
   Planning: "计划中",
   "Enter queues · Esc stops": "Enter 排队 · Esc 停止",
   "Context used": "已用上下文",
@@ -256,14 +303,10 @@ const zh: Record<string, string> = {
     "仅包含路径和版本，不包含提示词或凭据。",
   "Destructive shell commands, sensitive files, and edits outside the project ask first.":
     "破坏性 shell 命令、敏感文件以及项目外编辑都会先询问。",
-  "Another guard is present ({names}); built-in approvals stay off unless enabled.":
-    "检测到另一个防护（{names}）；除非启用，否则内置审批保持关闭。",
+
   "This chat is longer than PiS reads at once. The newest messages are not shown.":
     "这个对话超出 PiS 单次读取的长度，最新的几条消息没有显示。",
-  "Detected: {names}. Both guards are never enabled by default.":
-    "检测到：{names}。两个防护不会同时默认启用。",
-  "A sandbox is present ({names}). It limits what a command can reach; PiS approvals stay available for destructive commands inside the project.":
-    "检测到沙箱（{names}）。沙箱限制命令能访问的范围；项目内的破坏性命令仍由 PiS 审批把关。",
+
   "Trust this project?": "信任此项目？",
   "This folder contains pi resources that can run code or change how the agent behaves. Trusting it lets pi load them for sessions in this project.":
     "此文件夹包含可运行代码或改变 agent 行为的 pi 资源。信任后，pi 会在此项目的会话中加载它们。",
@@ -569,7 +612,10 @@ const zh: Record<string, string> = {
   xhigh: "极高",
   max: "最高",
   "Select chats": "选择对话",
-  "Cancel selection": "取消选择",
+  "Stop selecting": "停止选择",
+  Done: "完成",
+  "Select all": "全选",
+  "Clear all": "取消全选",
   "Delete selected chats": "删除所选对话",
   "Delete chat": "删除对话",
   "Select {name}": "选择 {name}",

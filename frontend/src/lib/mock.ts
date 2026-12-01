@@ -24,12 +24,14 @@ let settings: Settings = {
   codeFontSize: 13,
   uiFontSize: 14,
   sendOnEnter: true,
-  language: "en",
+  language: "auto",
+  sandbox: false,
 };
 
 /** Applies a Preferences patch so the browser preview reflects its own UI. */
 export function setMockPreferences(p: Preferences): void {
-  if (p.language) settings.language = p.language === "zh" ? "zh" : "en";
+  if (p.language) settings.language = p.language;
+  if (typeof p.sandbox === "boolean") settings.sandbox = p.sandbox;
   if (typeof p.showWidgets === "boolean") settings.showWidgets = p.showWidgets;
   if (typeof p.notifications === "boolean") settings.notifications = p.notifications;
   if (p.palette) settings.palette = p.palette;
@@ -154,6 +156,7 @@ export function mockBootstrap(): Bootstrap {
     recents,
     pi,
     plan: { mode: "pis", installed: [] },
+    locale: settings.language === "zh" ? "zh" : "en",
     guard: {
       policy: settings.permissions.disabled ? "off" : settings.permissions.policy,
       detected: [
@@ -163,6 +166,7 @@ export function mockBootstrap(): Bootstrap {
       active: !settings.permissions.disabled && settings.permissions.policy !== "allow",
       force: settings.permissions.force,
       disabled: settings.permissions.disabled,
+      sandboxSupported: true,
     },
   };
 }

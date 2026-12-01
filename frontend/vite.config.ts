@@ -2,11 +2,13 @@ import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+// Dev-only: Alt+Shift+click a DOM node to open its source in the editor.
+import { codeInspectorPlugin } from "code-inspector-plugin";
 import { defineConfig } from "vite";
 
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
-  plugins: [react(), tailwindcss()],
+  plugins: [codeInspectorPlugin({ bundler: "vite", hideConsole: true }), react(), tailwindcss()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
