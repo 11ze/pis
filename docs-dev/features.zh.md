@@ -145,6 +145,20 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - 计划状态保存在 `pis-plan` 条目中，并在会话启动时恢复。
 - 「设置 > 计划模式」选择实现。`internal/guard/plan.go` 从 pi 的 `settings.json` 和 `node_modules` 检测 `pi-plan-mode` 与 `plannotator`；`PlanMode` 保存选择，扩展消失时回退到内置模式。
 - `internal/guard/guard.go` 按扩展对工具调用做什么分类。`approval` 包（`cc-safety-net`、`pi-permission-system`、`@juicesharp/rpiv-permissions`）自己负责询问，除非强制启用，PiS 审批关闭。`sandbox` 包（`pi-sandbox`、`pi-deltabox`）只限制范围，PiS 审批保持开启。`Detected` 返回空切片而不是 nil，因为界面会读取它的长度。
+- 「设置 > 审批」用 `guardStatus` 渲染一行状态。状态行只说明一次当前生效的防护；旧的复选框描述和警告段落重复了同一件事。
+- 「设置 > 计划模式」用单选项列出内置模式和检测到的计划扩展。「计划」按钮只使用选中的选项。
+
+## 沙箱
+
+`internal/sandbox` 在沙箱设置开启时用 macOS seatbelt 配置包裹 pi 进程。
+
+- 配置允许全部操作，拒绝 `file-write*`，再允许项目、pi 的 agent 目录、会话目录、计划文件、`TMPDIR`、`/dev`、`~/Library/Caches`、`~/.bun` 和 `~/go`。
+- 路径在进入策略前解析，因为策略匹配真实路径，而 `/tmp` 是 `/private/tmp` 的符号链接。
+- 读取、凭据和网络保持开放。非 macOS 或没有 `sandbox-exec` 时 `Supported()` 为假，`SetPreferences` 会拒绝该设置。
+- `Manager.confine` 为每个新会话包裹命令，并在进程退出或启动失败时清理临时配置。已打开的会话保持启动时的边界。
+- Apple 已弃用 `sandbox-exec`。它仍是唯一无需额外依赖的写入边界；失败时报告错误，不启动未受限进程。
+
+测试：`internal/sandbox/sandbox_test.go` 用真实的 `/bin/sh` 在项目内外写入。
 
 测试：`internal/bridge/bridge.test.ts`。
 

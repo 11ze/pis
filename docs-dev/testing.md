@@ -143,7 +143,12 @@ Use real pi and a real project. Check:
 - Context badge: the percentage uses 10 px text and changes surface, border, and text color on hover.
 - Plan mode: a read-only pipe runs, an unquoted redirect or `python3 -c` is refused, only the plan file is writable, and the approval dialog appears after `plan_mode_complete`.
 - Settings → Plan mode lists detected planning packages, and the Plan button inserts the chosen extension's command.
-- Settings → Approvals lists a detected approval guard and a detected sandbox under their own notes; a machine with neither shows the plain policy copy and no error.
+- Settings → Approvals shows one status line: plain when no other guard exists, the guard's name when one is detected, and the off copy for Allow all. The line and the switch description never repeat the same sentence.
+- Settings → Sandbox describes the write boundary, is disabled where `sandbox-exec` is missing, and asks before it turns on. With it on, a new chat runs under the generated profile: `pgrep -fl sandbox-exec` shows the process and a write outside the project fails.
+- Settings → Plan mode shows the built-in mode and each detected planning package as radio options.
+- Appearance → Language offers Automatic, which follows the system language; the page and native menus both switch.
+- Appearance → Show raw extension widgets asks for confirmation before it turns on.
+- The Settings dialog keeps one height when you switch sections.
 - A `powershell` tool call renders on the shell card, with the command as its target.
 - Refresh icons spin while the request runs. Icon-only buttons show a tooltip.
 - Quit guard: running session warning.

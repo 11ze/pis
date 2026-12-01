@@ -35,6 +35,10 @@ bun run dev:web
 
 打开 `http://localhost:17033`。浏览器模式使用 mock 数据和 mock 聊天流，不连接 pi。
 
+`dev:web` 会加载 `code-inspector-plugin`。按住 Option+Shift（macOS）或 Alt+Shift（Windows、Linux），然后点击 DOM 节点。源码行会在编辑器中打开。该插件是开发依赖，不进入生产构建。
+
+浏览器预览不写真实文件。跳转编辑器需要 `launch-ide` 支持的编辑器（VS Code、Cursor 等）位于 `PATH` 中。
+
 ## 常用命令
 
 | 命令 | 作用 |

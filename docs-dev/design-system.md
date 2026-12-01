@@ -106,6 +106,7 @@ Product-specific surfaces (tool cards, diff, approval dock, extension rail, chan
 - Below 900 px: the sidebar becomes a fixed overlay with a scrim. Selecting a project, session, or Settings closes it.
 - Below 1100 px: the right panel becomes a fixed sheet with a scrim.
 - Dialogs are `w-[calc(100%-48px)]` and `max-h-[calc(100%-64px)]`, capped at 760 px on tall windows.
+- The Settings dialog sets its own height, `h-[min(760px,calc(100dvh-64px))]`, because a fixed surface keeps the section list still. `dvh` tracks the visible viewport, so a browser bar does not clip the footer.
 - Write these as plain `calc()` classes. A `min()` wrapping an inner `calc()` loses its arithmetic in the compiled CSS (`min(760px, 100% - 64px)`), which is invalid and drops the whole declaration. Inside an arbitrary class use underscores: `max-h-[min(760px,calc(100%_-_64px))]`.
 
 ## Verification

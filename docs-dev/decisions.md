@@ -474,3 +474,33 @@ key is never stored in PiS settings, returned by `Inspect`, or logged.
 configuration); embed pi's terminal `config` UI (rejected: interactive TUI
 inside a webview adds a terminal emulator for one screen); let users edit JSON
 in the app (rejected: validation and scoped writes are harder to get right).
+
+---
+
+## ADR-021 — OS write sandbox for pi processes
+
+**Context.** Smart approvals check commands and paths by rule. A rule check
+does not stop a script that writes outside the project, and users asked for a
+harder boundary without a container. macOS ships `sandbox-exec` (seatbelt),
+which wraps any process in a kernel policy without extra dependencies.
+
+**Decision.** Add an opt-in Sandbox setting. When it is on, every new pi
+process starts under a seatbelt profile that allows everything, denies
+`file-write*`, then allows writes in the project, pi's agent directory, the
+session directories, the plan file, `TMPDIR`, `/dev`, and the build caches
+under `~/Library/Caches`, `~/.bun`, and `~/go`. Reads, credentials, and the
+network stay open. The profile is written to a temp file and removed when the
+process exits or fails to start. The setting is refused where no sandbox
+exists, and an open chat keeps the boundary it started with.
+
+**Consequences.** A stray write outside the project fails with `Operation not
+permitted`. A build that writes a cache outside the allow list also fails, so
+the setting is per-project choice, not a default. `sandbox-exec` is deprecated
+by Apple but still shipped; a future removal means moving to an app sandbox
+entitlement or a container, which needs a packaging decision. This is a write
+boundary only: it does not decide approvals, and it does not hide credentials
+from the model or the network.
+
+**Alternatives.** Docker per session (heavy, needs a daemon, and re-plumbs
+credentials); App Sandbox entitlements (breaks arbitrary user projects);
+rules only (rejected: the bypass already documented in ADR-010).

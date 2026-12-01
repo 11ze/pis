@@ -103,6 +103,12 @@ Icons:
 - Dropdowns use the shared Base UI Select or Combobox surface. There are no native `<select>` elements. Combobox fields are searchable: opening selects the current label, and typing filters the list.
 - When the default provider is Automatic, the model popup shows a provider list on the left. It filters the model list to one provider; the full model list never appears at once.
 - Appearance and Notifications are separate sections. Provider sign-in lives in Models and providers, not a separate Providers page.
+- The settings surface has a fixed height (`min(760px, calc(100dvh - 64px))`); the section list does not move when a section is shorter or taller.
+- Approvals shows one state line, the three policies, and the Use PiS approvals switch. A detected approval extension is named in that line once, never repeated in the switch description and a warning below it.
+- Sandbox explains the write boundary before the switch: the project, pi's own folders, the plan file, and temporary storage. Turning it on asks once.
+- Plan mode lists the built-in mode and each detected planning package as radio options.
+- Language offers Automatic (follow the system), English, and Chinese.
+- The raw extension widget switch off by default. Turning it on asks once, because a terminal widget can render wrong or break the window.
 
 ## Transcript
 

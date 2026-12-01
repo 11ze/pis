@@ -142,8 +142,12 @@ PIS_WORKSPACE=/path/to/project go test ./internal/sessions -run TestListRealWork
 - 技能：搜索过滤列表，skills.sh 可打开，「添加技能路径」在列表上方。扩展路径和包的表单位于各自列表上方。MCP 服务器提供 pi 文档链接。
 - 上下文徽标：百分比使用 10 px 文字，悬停时改变表面、边框和文字颜色。
 - 计划模式：只读管道可以运行，未加引号的重定向或 `python3 -c` 被拒绝，只有计划文件可写，`plan_mode_complete` 之后出现批准对话框。
-- 「设置 > 计划模式」列出检测到的计划扩展，「计划」按钮插入所选扩展的命令。
-- 「设置 > 审批」把检测到的审批 guard 和沙箱分两段说明；两者都没有时显示普通策略文案，不报错。
+- 「设置 > 计划模式」用单选项列出内置模式和检测到的计划扩展，「计划」按钮使用所选实现。
+- 「设置 > 审批」显示一行状态：没有其他防护时显示普通文案，检测到防护时写出名称，「全部允许」时显示关闭文案。状态行和开关说明不重复同一句。
+- 「设置 > 沙箱」说明写入边界；缺少 `sandbox-exec` 时禁用；开启前询问。开启后，新对话在生成的配置下运行：`pgrep -fl sandbox-exec` 能看到进程，写到项目外会失败。
+- 「外观 > 语言」提供「自动」，跟随系统语言；页面和原生菜单同时切换。
+- 「外观 > 显示原始扩展组件」在开启前要求确认。
+- 切换分区时，设置对话框高度不变。
 - `powershell` 工具调用显示在 shell 卡片上，目标为命令。
 - 刷新期间刷新图标旋转。纯图标按钮显示提示。
 - 退出保护：运行中退出提示。
@@ -250,7 +254,7 @@ bun run dev:web
 - 每个绕过都先在加载后的 bridge 上以 `PIS_GUARD=off` 复现，修复后确认被拦截。修复前 `sed -n '/a/w out.txt' f` 和 `sed 's/a/touch x/e' f` 确实写入并执行了命令。
 - `internal/guard`：9 项测试。`Detected` 能识别 `pi-permission-system`、`@juicesharp/rpiv-permissions`、`pi-sandbox` 和 `pi-deltabox`；分支包去重；未安装时返回空切片而非 nil。
 - 真实机器：`guard.Detected(~/.pi/agent)` 只返回 `cc-safety-net`，与 `settings.json` 一致。
-- 在 ego-browser 中打开「设置 > 审批」，审批 guard 和沙箱分两段提示；两者都没有时显示普通策略文案。
+- 在 ego-browser 中打开「设置 > 审批」，只显示一行状态；检测到审批 guard 时写出名称，尚未有重复提示。
 - 在 ego-browser 中打开对话，删除无用的 UI 组件后消息、气泡、工具和 diff 卡片均正常显示。
 - `powershell` 调用显示在 shell 卡片上，目标为命令。
 - Release workflow `46564290120` 通过。`v0.0.19` 有 23 个资产，没有 delta 文件。arm64 DMG 为 7,292,928 字节。

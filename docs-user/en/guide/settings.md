@@ -37,7 +37,15 @@ A palette applies to both light and dark mode. It changes surfaces, the brand ac
 
 Existing settings keep Amber after an upgrade. If an older settings file has no palette, PiS also uses Amber. The palette is saved in `settings.json` as `palette` with the values `amber`, `graphite`, `teal`, or `ink`.
 
-The interface supports English and Chinese. After a language change, the interface text updates. Native menus stay in English.
+### Language
+
+Language has three choices:
+
+- Automatic (default): follow the system language. English and Chinese are supported; another system language uses English.
+- English.
+- 中文 (Chinese).
+
+The setting is saved in `settings.json` as `language` with the values `auto`, `en`, or `zh`. Native menus follow the app language.
 
 Chinese interface example:
 
@@ -47,7 +55,8 @@ Show raw extension widgets controls extension widgets.
 
 - The default is off.
 - When it is on, an expandable widget area appears above the composer.
-- Widgets use a terminal layout and can take a lot of space.
+- Widgets are drawn for a terminal. They can render incorrectly, overlap the interface, or break the app.
+- Turning it on asks for confirmation. Turn it off again in the same section.
 
 ## Notifications
 
@@ -158,7 +167,31 @@ Use PiS approvals controls built-in approvals:
 - When it is off, PiS turns built-in approvals off. This is useful when you use another guard.
 - When an approval extension is present, built-in approvals are off by default. A sandbox extension does not turn them off: PiS approvals stay on.
 
+The section shows one status line:
+
+- No other guard: PiS approvals are on.
+- Another approval guard: the line names it, and says that it decides each tool call.
+- Allow all: the line says approvals are off.
+
 Allow all also turns off built-in approvals.
+
+See [Trust, approvals, and plan mode](/guide/approvals).
+
+## Sandbox
+
+The sandbox confines each new pi process to the project folder.
+
+- A command that writes outside the project fails.
+- pi can still write its own configuration and sessions, the plan file, and temporary storage.
+- Reads, credentials, and the network stay open.
+- The setting applies to new chats. An open chat keeps the boundary it started with.
+- A build that writes a cache outside these folders fails. Turn the sandbox off for that project.
+
+The sandbox needs macOS with `sandbox-exec`. PiS shows the setting as unavailable on other systems. The sandbox is a write boundary; it does not replace approvals.
+
+## Plan mode
+
+Plan mode keeps planning read-only: it writes one plan file, then asks for approval. The section lists the built-in mode and each detected planning extension. The Plan button uses only the selected option.
 
 See [Trust, approvals, and plan mode](/guide/approvals).
 

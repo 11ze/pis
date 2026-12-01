@@ -35,6 +35,10 @@ bun run dev:web
 
 Open `http://localhost:17033`. Browser mode uses mock data and a mock chat stream. It does not connect to pi.
 
+`dev:web` loads `code-inspector-plugin`. Hold Option+Shift (macOS) or Alt+Shift (Windows and Linux), then click a DOM node. The source line opens in your editor. The plugin is a dev dependency and is not part of a production build.
+
+The browser preview writes to no real file, so a `code-inspector` jump needs the editor's launcher on `PATH` (VS Code, Cursor, or another editor that `launch-ide` supports).
+
 ## Commands
 
 | Command | Purpose |
@@ -48,6 +52,7 @@ Open `http://localhost:17033`. Browser mode uses mock data and a mock chat strea
 | `bun run test:bridge` | bridge Bun tests |
 | `bun run build` | Build the local app |
 | `bun run build:web` | Build the frontend only |
+| `bun test ./internal/sandbox/` | Sandbox profile and real write boundary |
 | `bun run generate` | Generate `frontend/src/mygo.ts` |
 | `bun run docs:dev` | Start the user documentation site |
 | `bun run docs:build` | Build the user documentation site |

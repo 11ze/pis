@@ -2,6 +2,18 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.22 (2026-12-01)
+
+- Add Settings → Sandbox: every new pi process runs inside a macOS `sandbox-exec` boundary that allows writes only in the project, pi's own folders, the plan file, and temporary storage. Reads, credentials, and the network stay open.
+- Redesign Settings → Approvals. One status line replaces the checkbox description and the separate warning that said the same thing.
+- Redesign Settings → Plan mode as a radio group of the built-in mode and each detected plan extension.
+- Add Automatic to the language setting. It follows the system language and uses English when the system language is not supported.
+- Show raw extension widgets now warns that a terminal widget can render incorrectly or break the app, and asks for confirmation before it turns on.
+- Give the settings dialog a fixed height, so the section list no longer jumps between sections.
+- Center the search icon in the sidebar.
+- Sidebar chats: Select chats toggles selection, one button selects or clears all chats in the project, and Delete selected chats sits beside the project name.
+- Load `code-inspector-plugin` in the dev server. Option+Shift+click a DOM node to open its source line.
+
 ## 0.0.21 (2026-12-01)
 
 - Fix focus rings disappearing across the app. Tailwind v4's `outline-none` sets `--tw-outline-style: none`, and `focus-visible:outline-2` only sets the width, so buttons, inputs, tooltips, and selects painted no ring. Keyboard focus is visible again on every control.

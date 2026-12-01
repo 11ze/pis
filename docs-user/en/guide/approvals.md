@@ -103,6 +103,8 @@ An approval extension replaces PiS's prompts, so two guards do not ask twice. Se
 
 A sandbox restricts what a command may read, write, or reach on the network. A command that stays inside the project still runs, so PiS approvals remain useful for destructive commands.
 
+PiS also has its own write boundary in Settings → Sandbox. It keeps a command inside the project folder. Read [Settings](/guide/settings) before you turn it on.
+
 Detection never disables or edits the other package. It reads pi's `settings.json` and the installed package list, and matches the package name, so a pinned version and a scoped fork are found too.
 
 ## Plan mode

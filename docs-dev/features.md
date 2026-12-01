@@ -148,8 +148,22 @@ Tests: `internal/trust/trust_test.go`.
 - Plan state is stored in a `pis-plan` entry and restored on session start.
 - Settings → Plan mode picks the implementation. `internal/guard/plan.go` detects `pi-plan-mode` and `plannotator` in pi `settings.json` and in `node_modules`; `PlanMode` persists the choice, and a package that disappears falls back to the built-in mode.
 - `internal/guard/guard.go` classifies other extensions by what they do to a tool call. An `approval` package (`cc-safety-net`, `pi-permission-system`, `@juicesharp/rpiv-permissions`) owns the prompt, so PiS approvals go off unless forced. A `sandbox` package (`pi-sandbox`, `pi-deltabox`) only limits reach, so PiS approvals stay on. `Detected` returns an empty slice, never nil, because the UI reads its length.
+- Settings → Approvals renders one status line from `guardStatus`. The line names the active guard once; the old checkbox description and the warning paragraph said the same thing twice.
+- Settings → Plan mode lists the built-in mode and each detected planning package as a radio group; the Plan button uses the selected option only.
 
 Tests: `internal/bridge/bridge.test.ts`.
+
+## Sandbox
+
+`internal/sandbox` wraps a pi process in a macOS seatbelt profile when the Sandbox setting is on.
+
+- The profile allows everything, denies `file-write*`, then allows the project, pi's agent directory, the session directories, the plan file, `TMPDIR`, `/dev`, `~/Library/Caches`, `~/.bun`, and `~/go`.
+- Paths are resolved before they enter the policy, because the policy matches real paths and `/tmp` is a symlink to `/private/tmp`.
+- Reads, credentials, and the network stay open. `Supported()` is false outside macOS or without `sandbox-exec`; `SetPreferences` rejects the setting there.
+- `Manager.confine` wraps the command for each new session and runs the temp profile's cleanup when the process exits or fails to start. Open sessions keep the boundary they started with.
+- `sandbox-exec` is deprecated by Apple. It stays the only dependency-free write boundary; a failure is reported instead of starting an unconfined process.
+
+Tests: `internal/sandbox/sandbox_test.go` runs a real `/bin/sh` write inside and outside the project.
 
 ## Changes, files, and Git
 
