@@ -233,6 +233,16 @@ bun run dev:web
 - 测量命令。
 - 结果。
 
+## 0.0.20 检查
+
+- `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 32、前端和文档构建）。
+- `TestRevertRestoresBothSidesOfRename` 暂存一次重命名并修改文件，还原新路径后断言旧路径恢复且内容等于 HEAD。去掉修复后该测试失败（`old path was not restored`）。
+- `TestReadStderrKeepsDrainingAfterAnOversizedLine` 先送一条 2 MB 的行再送一条普通行，断言尾部保留第二条。去掉修复后尾部为空，因为 Scanner 已停止。
+- 在 ego-browser 中把 mock 对话设为 `truncated: true`，对话在消息下方显示截断提示。之后恢复了 mock，无差异。
+- Release workflow `46566910451` 通过。`v0.0.20` 有 23 个资产，没有 delta 文件。arm64 DMG 为 7,294,464 字节。
+- Release `v0.0.20` 已发布为 latest。
+- 从 0.0.19 更新：未测试。此环境没有已安装的旧版本。
+
 ## 0.0.19 检查
 
 - `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 30、前端和文档构建）。

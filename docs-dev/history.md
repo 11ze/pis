@@ -72,8 +72,9 @@ Every risky path has a test or a manual check: session parsing, streaming, appro
 | `0.0.17` | Sidebar project actions, aligned search, full project name, equal-height config buttons, Git subdirectory diff, bounded search |
 | `0.0.18` | Plan-mode allowlist shell, single plan file, completion approval, planning-extension choice |
 | `0.0.19` | Approval/sandbox guard classes, plan-mode bypass fixes, dead kit code removed |
+| `0.0.20` | Rename revert, stderr drain, transcript truncation notice |
 
-The `0.0.3` tag was never published as a GitHub release. `0.0.19` is the current public release and latest.
+The `0.0.3` tag was never published as a GitHub release. `0.0.20` is the current public release and latest.
 
 ## Current state
 

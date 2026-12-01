@@ -233,6 +233,16 @@ The budget is not an automated test. When you measure, record:
 - Command.
 - Result.
 
+## 0.0.20 checks
+
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 32, frontend and docs builds).
+- `TestRevertRestoresBothSidesOfRename` stages a rename plus an edit, reverts the new path, and asserts the old path is back with its HEAD content. It fails without the fix (`old path was not restored`).
+- `TestReadStderrKeepsDrainingAfterAnOversizedLine` feeds a 2 MB line then a normal one and asserts the tail holds the second line. Without the fix the tail is empty, because the Scanner gave up.
+- The truncation note was checked in ego-browser by setting the mock transcript to `truncated: true`: the chat renders the note below the messages. The mock was restored afterwards with no diff.
+- Release workflow `46566910451` passed. `v0.0.20` has 23 assets and no delta files. The arm64 DMG is 7,294,464 bytes.
+- Release `v0.0.20` is published as latest.
+- Update from 0.0.19: skipped. No installed previous version in this environment.
+
 ## 0.0.19 checks
 
 - `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 30, frontend and docs builds).
