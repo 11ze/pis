@@ -333,3 +333,15 @@ GitHub 仍把 `0.0.2` 报告为最新公开版本。更新源仍返回 `0.0.2`�
 **现象。** 重命名并编辑过的文件在变更面板显示 `+0 −0`。使用 `-z` 时，重命名记录是
 `add\tdel\t\0old\0new\0`；读取端按旧路径记录统计，而状态报告的是新路径。
 **规则。** 取第二个路径（`records[i+2]`），跳过两条路径记录，并在 git 集成测试里覆盖“重命名加编辑”的情况。
+
+### P-071：`outline-none` 会取消掉与它组合的每个焦点外框
+**症状。** 应用里所有控件都不画焦点外框：按钮、输入框、工具提示和下拉都只靠边框变色表示焦点。键盘用户看不到焦点。
+**原因。** Tailwind v4 把 `outline-none` 编译成 `--tw-outline-style: none;
+outline-style: none`，把 `focus-visible:outline-2` 编译成
+`outline-style: var(--tw-outline-style); outline-width: 2px`。补丁只设了宽度，样式仍是 `none`。`focus-visible:outline-solid` 同样会输给那条无层级规则。去掉 `outline-none` 后截图显示外框正常绘制。
+**规则。** 不要在同时带 `focus-visible:outline-*` 的可聚焦元素上写 `outline-none`。只用外框类。`frontend/src/lib/focus-ring.test.ts` 会读取每个 `.tsx`，两者出现在同一个 class 字符串里就失败。
+
+### P-072：焦点外框要和控件背后的表面对比
+**症状。** 一次审查报告说焦点外框在 8 种色板与模式组合里有 6 种对主按钮不足 3:1，Ink 深色只有 1.03。
+**原因。** 外框画在 `outline-offset` 处，也就是控件外侧，接触的是控件背后的表面，而不是控件自身的填充色。对 canvas、surface、surface-2、surface-3 重新计算，最差 3.99:1，全部通过。
+**规则。** 把 `--focus-ring` 与相邻的表面比较，报告对比度问题前先用像素截图确认。对偏移外框来说，控件填充色是错误的相邻色。

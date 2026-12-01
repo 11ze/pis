@@ -506,3 +506,28 @@ home.
 old path while status reported the new path.
 **Rule.** Take the second path (`records[i+2]`), skip both path records, and
 cover a rename with an edit in the git integration test.
+
+### P-071 — `outline-none` cancels every focus ring it is combined with
+**Symptom.** No control in the app painted a focus ring: buttons, inputs,
+tooltips, and selects all showed focus only through a border tint. Focus was
+invisible to keyboard users.
+**Cause.** Tailwind v4 compiles `outline-none` to `--tw-outline-style: none;
+outline-style: none`, and `focus-visible:outline-2` compiles to
+`outline-style: var(--tw-outline-style); outline-width: 2px`. The repair only
+sets the width, so the style stays `none`. `focus-visible:outline-solid` loses
+to the same unlayered rule. A screenshot showed the ring painting correctly once
+`outline-none` was removed.
+**Rule.** Never put `outline-none` on a focusable element that also carries
+`focus-visible:outline-*`. Use the ring classes alone. `frontend/src/lib/focus-ring.test.ts`
+reads every `.tsx` and fails when the two appear in one class string.
+
+### P-072 — Judge a focus ring against the surface behind the control
+**Symptom.** A review reported the focus ring failing 3:1 against the primary
+button in 6 of 8 palette and mode combinations, down to 1.03 in Ink dark.
+**Cause.** The ring is drawn at `outline-offset`, outside the control, so it
+meets the surface behind it — not the control's fill. Measured against canvas,
+surface, surface-2, and surface-3, the worst pair is 3.99:1 and every
+combination passes.
+**Rule.** Compare `--focus-ring` with the adjacent surface, and confirm with a
+pixel crop before reporting a contrast failure. Component fill is the wrong
+neighbour for an offset outline.
