@@ -59,3 +59,18 @@ func TestWrapDeniesWritesOutsideTheProject(t *testing.T) {
 		t.Fatal("outside file exists")
 	}
 }
+
+// A quote in a project path would end the policy string early and turn the
+// rest of the path into rules.
+func TestWrapRejectsQuotesInAPath(t *testing.T) {
+	if !Supported() {
+		t.Skip("no sandbox on this platform")
+	}
+	project := filepath.Join(t.TempDir(), `we"ird`)
+	if err := os.Mkdir(project, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := Wrap("/bin/sh", nil, Writes{Project: project}); err == nil {
+		t.Fatal("want an error for a quoted path")
+	}
+}

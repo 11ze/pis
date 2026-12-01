@@ -41,7 +41,7 @@ Existing settings keep Amber after an upgrade. If an older settings file has no 
 
 Language has three choices:
 
-- Automatic (default): follow the system language. English and Chinese are supported; another system language uses English.
+- Automatic (default): follow the system language at launch. English and Chinese are supported; another system language uses English. Native menus follow too.
 - English.
 - 中文 (Chinese).
 

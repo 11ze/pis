@@ -58,7 +58,8 @@ type Bootstrap struct {
 	Guard      GuardStatus       `json:"guard"`
 	Plan       PlanStatus        `json:"plan"`
 	// Locale is the interface language resolved from the setting: "en" or
-	// "zh", where "auto" follows the system language.
+	// "zh". "auto" follows the system language at launch and stays with it
+	// until the next reload, so a running page never switches under the user.
 	Locale string `json:"locale"`
 }
 

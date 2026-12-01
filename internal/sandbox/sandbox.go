@@ -48,6 +48,13 @@ func Wrap(exe string, args []string, w Writes) (string, []string, func(), error)
 	if !Supported() {
 		return "", nil, noop, fmt.Errorf("the PiS sandbox needs macOS with sandbox-exec")
 	}
+	for _, p := range writablePaths(w) {
+		// The policy is an s-expression: a quote or backslash in a path
+		// could end the string early and change the rule.
+		if strings.ContainsAny(p, "\"\\") {
+			return "", nil, noop, fmt.Errorf("sandbox: path cannot be quoted in the policy: %s", p)
+		}
+	}
 	dir, err := os.MkdirTemp("", "pis-sandbox-")
 	if err != nil {
 		return "", nil, noop, err
@@ -61,14 +68,8 @@ func Wrap(exe string, args []string, w Writes) (string, []string, func(), error)
 	return "sandbox-exec", append([]string{"-f", path, exe}, args...), cleanup, nil
 }
 
-// renderProfile fills the policy with the writable paths.
-func renderProfile(w Writes) string {
-	return fmt.Sprintf(profile, profileFor(w))
-}
-
-// profileFor renders the allow list. Paths are resolved, because the policy
-// matches real paths and /tmp is a symlink to /private/tmp.
-func profileFor(w Writes) string {
+// writablePaths lists every directory the policy allows a write in.
+func writablePaths(w Writes) []string {
 	paths := []string{w.Project, w.AgentDir, os.TempDir(), "/dev"}
 	if w.PlanFile != "" {
 		paths = append(paths, filepath.Dir(w.PlanFile))
@@ -82,6 +83,18 @@ func profileFor(w Writes) string {
 			filepath.Join(home, "go"),
 		)
 	}
+	return paths
+}
+
+// renderProfile fills the policy with the writable paths.
+func renderProfile(w Writes) string {
+	return fmt.Sprintf(profile, profileFor(w))
+}
+
+// profileFor renders the allow list. Paths are resolved, because the policy
+// matches real paths and /tmp is a symlink to /private/tmp.
+func profileFor(w Writes) string {
+	paths := writablePaths(w)
 	seen := map[string]bool{}
 	rules := make([]string, 0, len(paths))
 	for _, p := range paths {
