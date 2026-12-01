@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"pis/internal/guard"
+	"pis/internal/sandbox"
 	"pis/internal/settings"
 )
 
@@ -35,5 +36,22 @@ func TestEffectiveGuardPolicy(t *testing.T) {
 	forced.Permissions.Force = true
 	if got := EffectiveGuardPolicy(forced, []guard.GuardPackage{{Name: "cc-safety-net", Kind: guard.KindApproval}}); got != "smart" {
 		t.Fatalf("forced: %q", got)
+	}
+}
+
+// The sandbox setting must never turn on where no sandbox can confine pi,
+// or the user would believe a boundary exists when it does not.
+func TestSetPreferencesRejectsUnsupportedSandbox(t *testing.T) {
+	if sandbox.Supported() {
+		t.Skip("this platform has a sandbox")
+	}
+	store, err := settings.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := New(store, t.TempDir(), nil)
+	on := true
+	if err := svc.SetPreferences(Preferences{Sandbox: &on}); err == nil {
+		t.Fatal("want an error without a sandbox")
 	}
 }

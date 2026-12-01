@@ -28,6 +28,7 @@ type processOptions struct {
 	onRecord   func(raw []byte)
 	onUI       func(raw []byte)
 	onExit     func(error, string)
+	cleanup    func()
 }
 
 type process struct {
@@ -76,6 +77,9 @@ func startProcess(opts processOptions) (*process, error) {
 		opts:    opts,
 	}
 	if err := cmd.Start(); err != nil {
+		if opts.cleanup != nil {
+			opts.cleanup()
+		}
 		return nil, fmt.Errorf("start pi: %w", err)
 	}
 	go p.readStdout(stdout)
@@ -214,6 +218,9 @@ func (p *process) wait() {
 			delete(p.pending, id)
 		}
 		p.pendingMu.Unlock()
+		if p.opts.cleanup != nil {
+			p.opts.cleanup()
+		}
 		if p.opts.onExit != nil {
 			p.opts.onExit(err, p.StderrTail())
 		}

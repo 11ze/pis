@@ -21,6 +21,7 @@ import (
 	"pis/internal/agent"
 	"pis/internal/guard"
 	"pis/internal/piinfo"
+	"pis/internal/sandbox"
 	"pis/internal/sessions"
 	"pis/internal/settings"
 	"pis/internal/shellpath"
@@ -56,6 +57,9 @@ type Bootstrap struct {
 	Pi         PiStatus          `json:"pi"`
 	Guard      GuardStatus       `json:"guard"`
 	Plan       PlanStatus        `json:"plan"`
+	// Locale is the interface language resolved from the setting: "en" or
+	// "zh", where "auto" follows the system language.
+	Locale string `json:"locale"`
 }
 
 // PlanStatus reports which plan implementation runs. An installed planning
@@ -72,6 +76,8 @@ type GuardStatus struct {
 	Active   bool                 `json:"active"`
 	Force    bool                 `json:"force"`
 	Disabled bool                 `json:"disabled"`
+	// SandboxSupported tells whether this platform can confine a process.
+	SandboxSupported bool `json:"sandboxSupported"`
 }
 
 // Diagnostics is the local support report. It contains paths and versions,
@@ -122,6 +128,7 @@ func (s *Service) Bootstrap() Bootstrap {
 		Pi:         s.piStatus(),
 		Guard:      s.guardStatus(cfg),
 		Plan:       s.planStatus(cfg),
+		Locale:     ResolveLocale(cfg.Language),
 	}
 }
 
@@ -153,11 +160,12 @@ func (s *Service) guardStatus(cfg settings.Settings) GuardStatus {
 	detected := guard.Detected(sessions.AgentDir())
 	policy := EffectiveGuardPolicy(cfg, detected)
 	return GuardStatus{
-		Policy:   policy,
-		Detected: detected,
-		Active:   policy != "off",
-		Force:    cfg.Permissions.Force,
-		Disabled: cfg.Permissions.Disabled,
+		Policy:           policy,
+		Detected:         detected,
+		Active:           policy != "off",
+		Force:            cfg.Permissions.Force,
+		Disabled:         cfg.Permissions.Disabled,
+		SandboxSupported: sandbox.Supported(),
 	}
 }
 
@@ -177,12 +185,13 @@ func EffectiveGuardPolicy(cfg settings.Settings, detected []guard.GuardPackage) 
 	return string(cfg.Permissions.Policy)
 }
 
-func (s *Service) refreshGuardPolicy() {
+func (s *Service) refreshAgentPolicy() {
 	if s.agent == nil {
 		return
 	}
 	cfg := s.store.Snapshot()
 	s.agent.SetGuardPolicy(EffectiveGuardPolicy(cfg, guard.Detected(sessions.AgentDir())))
+	s.agent.SetSandbox(cfg.Sandbox)
 }
 
 // Checks the executable again, synchronously, with the configured path.
@@ -335,6 +344,7 @@ type Preferences struct {
 	GuardForce    *bool   `json:"guardForce,omitempty"`
 	PiConfigHash  *string `json:"piConfigHash,omitempty"`
 	PlanMode      *string `json:"planMode,omitempty"`
+	Sandbox       *bool   `json:"sandbox,omitempty"`
 }
 
 // SetPreferences applies non-nil preference fields.
@@ -364,10 +374,16 @@ func (s *Service) SetPreferences(p Preferences) error {
 		}
 		if p.Language != nil {
 			lang := *p.Language
-			if lang != "en" && lang != "zh" {
+			if lang != "auto" && lang != "en" && lang != "zh" {
 				return fmt.Errorf("unknown language %q", lang)
 			}
 			c.Language = lang
+		}
+		if p.Sandbox != nil {
+			if *p.Sandbox && !sandbox.Supported() {
+				return errors.New("the sandbox needs macOS with sandbox-exec")
+			}
+			c.Sandbox = *p.Sandbox
 		}
 		if p.Policy != nil {
 			pol := settings.PermissionPolicy(*p.Policy)
@@ -395,19 +411,40 @@ func (s *Service) SetPreferences(p Preferences) error {
 		return nil
 	})
 	if err == nil {
-		s.refreshGuardPolicy()
+		s.refreshAgentPolicy()
 		ApplyLanguage(s.store.Snapshot().Language)
 	}
 	return err
 }
 
 // ApplyLanguage sets the native shell language and the updater window.
+// "auto" follows the system language, limited to the languages PiS has.
 func ApplyLanguage(language string) {
-	if language == "zh" {
+	mygo.App.SetLanguages("en", "zh-Hans")
+	switch language {
+	case "zh":
 		mygo.App.SetLocale("zh-Hans")
-		return
+	case "auto":
+		mygo.App.SetLocale("")
+	default:
+		mygo.App.SetLocale("en")
 	}
-	mygo.App.SetLocale("en")
+}
+
+// ResolveLocale picks the language the page shows. "auto" uses the language
+// the app currently shows, which follows the system while no language is
+// chosen.
+func ResolveLocale(language string) string {
+	switch language {
+	case "zh":
+		return "zh"
+	case "en":
+		return "en"
+	}
+	if strings.HasPrefix(strings.ToLower(mygo.App.Locale()), "zh") {
+		return "zh"
+	}
+	return "en"
 }
 
 // Notify shows a native completion notification when the user enabled them.

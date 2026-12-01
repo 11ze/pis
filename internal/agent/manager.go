@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"pis/internal/sandbox"
+	"pis/internal/sessions"
 	"pis/internal/shellpath"
 )
 
@@ -30,6 +32,7 @@ type Manager struct {
 	bridgePath  string
 	planDir     string
 	guardPolicy string
+	sandbox     bool
 	emit        func(Event)
 	coalesce    *coalescer
 }
@@ -72,11 +75,40 @@ func (m *Manager) SetPlanDir(dir string) {
 	m.mu.Unlock()
 }
 
+// SetSandbox confines new pi processes to their project folder.
+func (m *Manager) SetSandbox(on bool) {
+	m.mu.Lock()
+	m.sandbox = on
+	m.mu.Unlock()
+}
+
 // SetExecutable sets the pi binary used for new sessions.
 func (m *Manager) SetExecutable(path string) {
 	m.mu.Lock()
 	m.executable = path
 	m.mu.Unlock()
+}
+
+// confine wraps pi in the OS sandbox. Writes are allowed in the project, pi's
+// configuration and sessions, the plan file, and temp storage; reads stay open.
+func (m *Manager) confine(on bool, exe string, args []string, cwd string, trusted bool, planFile string) (string, []string, func(), error) {
+	if !on {
+		return exe, args, func() {}, nil
+	}
+	agentDir := sessions.AgentDir()
+	dirs := []string{}
+	if agentDir != "" {
+		dirs = append(dirs, filepath.Join(agentDir, "sessions"))
+	}
+	for _, dir := range sessions.SessionDirs(cwd, trusted) {
+		dirs = append(dirs, dir)
+	}
+	return sandbox.Wrap(exe, args, sandbox.Writes{
+		Project:     cwd,
+		AgentDir:    agentDir,
+		SessionDirs: dirs,
+		PlanFile:    planFile,
+	})
 }
 
 // Executable returns the configured binary, or resolves pi from PATH.
@@ -181,6 +213,7 @@ func (m *Manager) Start(ctx context.Context, req StartRequest) (SessionInfo, err
 	m.mu.Lock()
 	guardPolicy := m.guardPolicy
 	planDir := m.planDir
+	confined := m.sandbox
 	m.mu.Unlock()
 	planFile := filepath.Join(os.TempDir(), "pis-plan-"+id+".md")
 	if planDir != "" {
@@ -211,11 +244,19 @@ func (m *Manager) Start(ctx context.Context, req StartRequest) (SessionInfo, err
 	m.sessions[id] = s
 	m.mu.Unlock()
 
+	exe, args, cleanup, err := m.confine(confined, exe, args, cwd, req.Trusted, planFile)
+	if err != nil {
+		m.mu.Lock()
+		delete(m.sessions, id)
+		m.mu.Unlock()
+		return SessionInfo{}, err
+	}
 	proc, err := startProcess(processOptions{
 		executable: exe,
 		cwd:        cwd,
 		args:       args,
 		env:        env,
+		cleanup:    cleanup,
 		onRecord: func(raw []byte) {
 			m.observe(id, raw)
 			m.coalesce.Push(id, raw)

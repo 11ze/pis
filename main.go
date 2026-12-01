@@ -58,6 +58,7 @@ func main() {
 		}
 	}
 	mgr.SetGuardPolicy(guardPolicy)
+	mgr.SetSandbox(store.Snapshot().Sandbox)
 	svc := app.New(store, dataDir, mgr)
 	if mygo.IsDev() {
 		if open := os.Getenv("PIS_OPEN"); open != "" {

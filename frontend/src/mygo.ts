@@ -42,6 +42,11 @@ export interface Bootstrap {
   pi: PiStatus;
   guard: GuardStatus;
   plan: PlanStatus;
+  /**
+   * Locale is the interface language resolved from the setting: "en" or
+   * "zh", where "auto" follows the system language.
+   */
+  locale: string;
 }
 
 export interface ContextBreakdown {
@@ -141,6 +146,8 @@ export interface GuardStatus {
   active: boolean;
   force: boolean;
   disabled: boolean;
+  /** SandboxSupported tells whether this platform can confine a process. */
+  sandboxSupported: boolean;
 }
 
 /** Hit is one file suggestion. */
@@ -258,6 +265,7 @@ export interface Preferences {
   guardForce?: boolean;
   piConfigHash?: string;
   planMode?: string;
+  sandbox?: boolean;
 }
 
 /** PromptRequest sends a message. */
@@ -390,6 +398,7 @@ export interface Settings {
   uiFontSize: number;
   sendOnEnter: boolean;
   language: string;
+  sandbox: boolean;
   piConfigHash?: string;
   planMode?: string;
 }
@@ -618,6 +627,8 @@ export const Agent = {
    * It stays outside the project so a plan never becomes a project file.
    */
   setPlanDir: bind<[string], void>("Agent.SetPlanDir", (dir: string) => [dir]),
+  /** SetSandbox confines new pi processes to their project folder. */
+  setSandbox: bind<[boolean], void>("Agent.SetSandbox", (on: boolean) => [on]),
   /** SetThinking switches the reasoning level. */
   setThinking: bind<[string, string], void>("Agent.SetThinking", (id: string, level: string) => [id, level]),
   /** Shutdown closes every session. */

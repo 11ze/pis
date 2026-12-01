@@ -87,6 +87,10 @@ type Settings struct {
 	UIFontSize    int                      `json:"uiFontSize"`
 	SendOnEnter   bool                     `json:"sendOnEnter"`
 	Language      string                   `json:"language"`
+	// Sandbox wraps each pi process in an OS sandbox so a command cannot
+	// write outside the project. Off by default. An older file without the
+	// field keeps it off, so the schema needs no new version.
+	Sandbox bool `json:"sandbox"`
 	// PiConfigHash records the pi configuration the user confirmed. An empty
 	// value means pi's configuration was not reviewed yet.
 	PiConfigHash string `json:"piConfigHash,omitempty"`
@@ -118,7 +122,7 @@ func Defaults() Settings {
 		CodeFontSize:  13,
 		UIFontSize:    14,
 		SendOnEnter:   true,
-		Language:      "en",
+		Language:      "auto",
 	}
 }
 
@@ -185,7 +189,7 @@ func merge(def, cfg Settings) Settings {
 	if cfg.UIFontSize < 11 || cfg.UIFontSize > 22 {
 		cfg.UIFontSize = def.UIFontSize
 	}
-	if cfg.Language != "en" && cfg.Language != "zh" {
+	if cfg.Language != "en" && cfg.Language != "zh" && cfg.Language != "auto" {
 		cfg.Language = def.Language
 	}
 	if cfg.Recents == nil {

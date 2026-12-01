@@ -142,8 +142,8 @@ func TestLanguageValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := again.Snapshot().Language; got != "en" {
-		t.Fatalf("invalid language = %q, want en", got)
+	if got := again.Snapshot().Language; got != "auto" {
+		t.Fatalf("invalid language = %q, want auto", got)
 	}
 }
 

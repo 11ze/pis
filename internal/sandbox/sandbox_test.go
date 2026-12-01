@@ -1,0 +1,61 @@
+package sandbox
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestProfileResolvesProjectAndAllowsItsWrites(t *testing.T) {
+	project := t.TempDir()
+	w := Writes{
+		Project:  project,
+		AgentDir: filepath.Join(project, ".pi", "agent"),
+		PlanFile: filepath.Join(project, "plans", "s.md"),
+	}
+	text := renderProfile(w)
+	if !strings.Contains(text, "(deny file-write*)") {
+		t.Fatalf("profile must deny writes:\n%s", text)
+	}
+	real, err := filepath.EvalSymlinks(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, real) || !strings.Contains(text, filepath.Dir(w.PlanFile)) {
+		t.Fatalf("profile misses a writable path:\n%s", text)
+	}
+}
+
+// The policy is the feature, so run it: a write inside the project succeeds
+// and a write beside it fails.
+func TestWrapDeniesWritesOutsideTheProject(t *testing.T) {
+	if !Supported() {
+		t.Skip("no sandbox on this platform")
+	}
+	root := t.TempDir()
+	project := filepath.Join(root, "project")
+	if err := os.Mkdir(project, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rest := filepath.Join(root, "outside")
+	exe, args, cleanup, err := Wrap("/bin/sh", nil, Writes{Project: project})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	run := func(script string) error {
+		cmd := exec.Command(exe, append(args, "-c", script)...)
+		return cmd.Run()
+	}
+	if err := run("echo ok > " + project + "/inside.txt"); err != nil {
+		t.Fatalf("write inside the project failed: %v", err)
+	}
+	if err := run("echo no > " + rest + "/outside.txt"); err == nil {
+		t.Fatal("write outside the project was allowed")
+	}
+	if _, err := os.Stat(filepath.Join(rest, "outside.txt")); err == nil {
+		t.Fatal("outside file exists")
+	}
+}
