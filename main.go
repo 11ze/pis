@@ -22,6 +22,7 @@ import (
 	"pis/internal/guard"
 	"pis/internal/mcp"
 	"pis/internal/piconf"
+	"pis/internal/sandbox"
 	"pis/internal/sessions"
 	"pis/internal/settings"
 )
@@ -59,6 +60,7 @@ func main() {
 	}
 	mgr.SetGuardPolicy(guardPolicy)
 	mgr.SetSandbox(store.Snapshot().Sandbox)
+	sandbox.Sweep()
 	svc := app.New(store, dataDir, mgr)
 	if mygo.IsDev() {
 		if open := os.Getenv("PIS_OPEN"); open != "" {

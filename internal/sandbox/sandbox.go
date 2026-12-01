@@ -40,6 +40,18 @@ func Supported() bool {
 	return err == nil
 }
 
+// Sweep removes profiles a previous run left behind. A quit or a crash skips
+// the exit cleanup, and each profile is one small file per session.
+func Sweep() {
+	dirs, err := filepath.Glob(filepath.Join(os.TempDir(), "pis-sandbox-*"))
+	if err != nil {
+		return
+	}
+	for _, dir := range dirs {
+		os.RemoveAll(dir)
+	}
+}
+
 // Wrap returns the executable, arguments, and a cleanup to run when the
 // process exits. It fails rather than starting an unconfined process, so the
 // caller can report the problem.
