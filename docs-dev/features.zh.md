@@ -144,6 +144,7 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - `plan_mode_complete({ plan })` 记录计划；退出计划模式后，PiS 在发送「Implement the plan.」前询问。
 - 计划状态保存在 `pis-plan` 条目中，并在会话启动时恢复。
 - 「设置 > 计划模式」选择实现。`internal/guard/plan.go` 从 pi 的 `settings.json` 和 `node_modules` 检测 `pi-plan-mode` 与 `plannotator`；`PlanMode` 保存选择，扩展消失时回退到内置模式。
+- `internal/guard/guard.go` 按扩展对工具调用做什么分类。`approval` 包（`cc-safety-net`、`pi-permission-system`、`@juicesharp/rpiv-permissions`）自己负责询问，除非强制启用，PiS 审批关闭。`sandbox` 包（`pi-sandbox`、`pi-deltabox`）只限制范围，PiS 审批保持开启。`Detected` 返回空切片而不是 nil，因为界面会读取它的长度。
 
 测试：`internal/bridge/bridge.test.ts`。
 

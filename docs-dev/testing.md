@@ -143,6 +143,8 @@ Use real pi and a real project. Check:
 - Context badge: the percentage uses 10 px text and changes surface, border, and text color on hover.
 - Plan mode: a read-only pipe runs, an unquoted redirect or `python3 -c` is refused, only the plan file is writable, and the approval dialog appears after `plan_mode_complete`.
 - Settings → Plan mode lists detected planning packages, and the Plan button inserts the chosen extension's command.
+- Settings → Approvals lists a detected approval guard and a detected sandbox under their own notes; a machine with neither shows the plain policy copy and no error.
+- A `powershell` tool call renders on the shell card, with the command as its target.
 - Refresh icons spin while the request runs. Icon-only buttons show a tooltip.
 - Quit guard: running session warning.
 - Update check and Gatekeeper flow.

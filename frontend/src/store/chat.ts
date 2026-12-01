@@ -1003,11 +1003,6 @@ function partialText(result: unknown): string {
     .join("\n");
 }
 
-export function activeItems(): ChatItem[] {
-  const state = useChat.getState();
-  return state.activeKey ? state.items(state.activeKey) : [];
-}
-
 function applyExtensionUI(key: string, cur: ChatSession, req: ExtensionUIRequest) {
   if (req.method === "notify") {
     const text = req.message ?? "";

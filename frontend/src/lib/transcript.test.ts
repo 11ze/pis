@@ -9,6 +9,14 @@ function entry(id: string, message: AgentMessage): Entry {
   return { id, type: "message", role: (message as { role: string }).role, message };
 }
 
+describe("toolTarget", () => {
+  it("shows the command for a powershell call", () => {
+    expect(toolTarget("powershell", { command: "Get-ChildItem -Force" })).toBe(
+      "Get-ChildItem -Force",
+    );
+  });
+});
+
 describe("buildTranscript", () => {
   it("pairs tool calls with results and does not duplicate the result row", () => {
     const entries: Entry[] = [

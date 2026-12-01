@@ -156,7 +156,7 @@ Use PiS approvals controls built-in approvals:
 
 - When it is on, PiS forces built-in approvals on.
 - When it is off, PiS turns built-in approvals off. This is useful when you use another guard.
-- When another guard is present, built-in approvals are off by default.
+- When an approval extension is present, built-in approvals are off by default. A sandbox extension does not turn them off: PiS approvals stay on.
 
 Allow all also turns off built-in approvals.
 

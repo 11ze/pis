@@ -9,47 +9,94 @@ import (
 	"strings"
 )
 
-// Detected returns known guard packages configured or installed on this
-// machine. Detection is advisory; the app never disables a user package.
-func Detected(agentDir string) []string {
-	var out []string
-	seen := map[string]bool{}
-	add := func(name string) {
-		low := strings.ToLower(name)
-		if strings.Contains(low, "cc-safety-net") {
-			name = "cc-safety-net"
-		}
-		if name != "" && !seen[name] {
-			seen[name] = true
-			out = append(out, name)
+// Kinds separate two jobs that both react to a tool call.
+const (
+	// KindApproval is a package that decides per tool call whether it may run.
+	// It owns the prompt, so PiS approvals stay off while one is present.
+	KindApproval = "approval"
+	// KindSandbox is a package that contains commands instead of approving
+	// them. It does not cover destructive work inside the project, so PiS
+	// approvals stay on.
+	KindSandbox = "sandbox"
+)
+
+// GuardPackage is a detected package.
+type GuardPackage struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+}
+
+// guardSpec is one known package: where pi installs it, and the settings
+// substrings that name it.
+type guardSpec struct {
+	GuardPackage
+	dir  string
+	keys []string
+}
+
+// A pinned version, a scoped fork, and a plain entry resolve to one spec.
+var guardSpecs = []guardSpec{
+	{GuardPackage{"cc-safety-net", KindApproval}, "cc-safety-net", []string{"cc-safety-net"}},
+	{GuardPackage{"pi-permission-system", KindApproval}, "@gotgenes/pi-permission-system", []string{"permission-system"}},
+	{GuardPackage{"@juicesharp/rpiv-permissions", KindApproval}, "@juicesharp/rpiv-permissions", []string{"rpiv-permissions"}},
+	{GuardPackage{"pi-sandbox", KindSandbox}, "pi-sandbox", []string{"pi-sandbox"}},
+	{GuardPackage{"pi-deltabox", KindSandbox}, "pi-deltabox", []string{"pi-deltabox"}},
+}
+
+// guardMatch finds the package a settings source names, or returns the zero
+// value.
+func guardMatch(source string) GuardPackage {
+	low := strings.ToLower(strings.TrimSpace(source))
+	if low == "" {
+		return GuardPackage{}
+	}
+	for _, spec := range guardSpecs {
+		for _, key := range spec.keys {
+			if strings.Contains(low, key) {
+				return spec.GuardPackage
+			}
 		}
 	}
-	data, err := os.ReadFile(filepath.Join(agentDir, "settings.json"))
-	if err == nil {
+	// An unknown fork still counts when its name says it decides approvals.
+	if strings.Contains(low, "permission") || strings.Contains(low, "safety") {
+		return GuardPackage{Name: source, Kind: KindApproval}
+	}
+	return GuardPackage{}
+}
+
+// Detected returns known guard packages configured or installed on this
+// machine. Detection is advisory; the app never disables a user package. The
+// result is never nil, so the UI can read its length.
+func Detected(agentDir string) []GuardPackage {
+	out := []GuardPackage{}
+	seen := map[string]bool{}
+	add := func(pkg GuardPackage) {
+		if pkg.Name == "" || seen[pkg.Name] {
+			return
+		}
+		seen[pkg.Name] = true
+		out = append(out, pkg)
+	}
+	if data, err := os.ReadFile(filepath.Join(agentDir, "settings.json")); err == nil {
 		var cfg struct {
 			Packages []any `json:"packages"`
 		}
 		if json.Unmarshal(data, &cfg) == nil {
 			for _, raw := range cfg.Packages {
-				source := ""
 				switch v := raw.(type) {
 				case string:
-					source = v
+					add(guardMatch(v))
 				case map[string]any:
 					if s, ok := v["source"].(string); ok {
-						source = s
+						add(guardMatch(s))
 					}
-				}
-				low := strings.ToLower(source)
-				if strings.Contains(low, "cc-safety-net") || strings.Contains(low, "permission") || strings.Contains(low, "safety") {
-					add(source)
 				}
 			}
 		}
 	}
-	for _, rel := range []string{"cc-safety-net", "@juicesharp/rpiv-permissions"} {
-		if _, err := os.Stat(filepath.Join(agentDir, "npm", "node_modules", rel)); err == nil {
-			add(rel)
+	for _, spec := range guardSpecs {
+		if _, err := os.Stat(filepath.Join(agentDir, "npm", "node_modules", spec.dir)); err == nil {
+			add(spec.GuardPackage)
 		}
 	}
 	return out

@@ -168,6 +168,11 @@ export function SettingsDialog({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const active = SECTIONS.find((entry) => entry.id === section) ?? SECTIONS[0]!;
+  // Only an approval package replaces PiS's own prompts; a sandbox can sit
+  // next to them.
+  const detected = boot.guard.detected ?? [];
+  const approvals = detected.filter((pkg) => pkg.kind === "approval").map((pkg) => pkg.name);
+  const sandboxes = detected.filter((pkg) => pkg.kind === "sandbox").map((pkg) => pkg.name);
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
     if (!term) return SECTIONS;
@@ -671,7 +676,7 @@ export function SettingsDialog({
                                 await api.setPreferences({
                                   policy: value,
                                   guardDisabled: false,
-                                  guardForce: value !== "allow" && boot.guard.detected.length > 0,
+                                  guardForce: value !== "allow" && approvals.length > 0,
                                 });
                                 onReload();
                               } finally {
@@ -714,10 +719,10 @@ export function SettingsDialog({
                         <span>
                           {tr("Use PiS approvals")}
                           <span className="block text-micro text-faint">
-                            {boot.guard.detected.length
+                            {approvals.length
                               ? tr(
                                   "Another guard is present ({names}); built-in approvals stay off unless enabled.",
-                                  { names: boot.guard.detected.join(", ") },
+                                  { names: approvals.join(", ") },
                                 )
                               : tr(
                                   "Destructive shell commands, sensitive files, and edits outside the project ask first.",
@@ -725,11 +730,19 @@ export function SettingsDialog({
                           </span>
                         </span>
                       </CheckboxField>
-                      {boot.guard.detected.length > 0 ? (
+                      {approvals.length > 0 ? (
                         <p className="mt-1.5 rounded-md border border-warning/25 bg-warning/5 px-2 py-1.5 text-micro leading-4 text-warning">
                           {tr("Detected: {names}. Both guards are never enabled by default.", {
-                            names: boot.guard.detected.join(", "),
+                            names: approvals.join(", "),
                           })}
+                        </p>
+                      ) : null}
+                      {sandboxes.length > 0 ? (
+                        <p className="mt-1.5 text-micro leading-4 text-faint">
+                          {tr(
+                            "A sandbox is present ({names}). It limits what a command can reach; PiS approvals stay available for destructive commands inside the project.",
+                            { names: sandboxes.join(", ") },
+                          )}
                         </p>
                       ) : null}
                     </FormSection>

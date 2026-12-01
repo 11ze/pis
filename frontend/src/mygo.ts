@@ -129,10 +129,15 @@ export interface FileView {
   binary: boolean;
 }
 
+export interface GuardPackage {
+  name: string;
+  kind: string;
+}
+
 /** GuardStatus describes the approval extension state. */
 export interface GuardStatus {
   policy: string;
-  detected: string[];
+  detected: GuardPackage[];
   active: boolean;
   force: boolean;
   disabled: boolean;

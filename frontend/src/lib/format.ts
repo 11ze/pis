@@ -58,15 +58,6 @@ export function messageTime(iso?: string): string {
   return timeFormat(localeTag()).format(date);
 }
 
-/** Truncates a middle path for narrow rows. */
-export function shortPath(path: string, max = 46): string {
-  if (path.length <= max) return path;
-  const parts = path.split("/");
-  const tail = parts.slice(-2).join("/");
-  if (tail.length + 2 <= max) return `…/${tail}`;
-  return `…${path.slice(-(max - 1))}`;
-}
-
 /** Humanizes a platform key. */
 export function platformName(platform: string): string {
   switch (platform) {

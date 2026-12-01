@@ -187,21 +187,21 @@ export function App() {
   }, [items, activeKey]);
 
   const askedPlans = useRef<Set<string>>(new Set());
+  // A plan that finished before this visit is history, not a new decision:
+  // mark it as seen when the chat changes, so returning to a chat does not
+  // re-open a prompt the user already answered. Declared before the prompt
+  // effect because effects run in order and both fire on a chat switch.
+  useEffect(() => {
+    if (completedPlan) askedPlans.current.add(completedPlan.id);
+    // Runs on chat switch only; a new plan in the same chat still prompts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey]);
   useEffect(() => {
     if (!completedPlan) return;
     if (askedPlans.current.has(completedPlan.id)) return;
     askedPlans.current.add(completedPlan.id);
     setPlanApproval({ key: completedPlan.id, plan: completedPlan.plan });
   }, [completedPlan]);
-
-  // A plan that finished before this visit is history, not a new decision:
-  // mark the current one as seen when the chat changes, so returning to a chat
-  // does not re-open a prompt the user already answered.
-  useEffect(() => {
-    if (completedPlan) askedPlans.current.add(completedPlan.id);
-    // Runs on chat switch only; a new plan in the same chat still prompts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey]);
 
   const load = useCallback(async () => {
     try {

@@ -92,11 +92,18 @@ PiS does not auto-deny. The request waits until you choose.
 
 ### Other guard extensions
 
-PiS detects common guard extensions, for example `cc-safety-net`.
+PiS detects other extensions that react to tool calls, and treats two kinds differently.
 
-When another guard is present, PiS turns off built-in approvals by default. When both guards are on, you see two prompts.
+| Kind | Packages | Effect on PiS approvals |
+|---|---|---|
+| Approval | `cc-safety-net`, `pi-permission-system`, `@juicesharp/rpiv-permissions` | Off by default; the other extension asks |
+| Sandbox | `pi-sandbox`, `pi-deltabox` | Stay on; a sandbox limits reach, it does not decide |
 
-You can force PiS approvals on in Settings. When both guards are on, each tool call can ask twice.
+An approval extension replaces PiS's prompts, so two guards do not ask twice. Settings turns PiS approvals back on, and then each tool call can ask twice.
+
+A sandbox restricts what a command may read, write, or reach on the network. A command that stays inside the project still runs, so PiS approvals remain useful for destructive commands.
+
+Detection never disables or edits the other package. It reads pi's `settings.json` and the installed package list, and matches the package name, so a pinned version and a scoped fork are found too.
 
 ## Plan mode
 

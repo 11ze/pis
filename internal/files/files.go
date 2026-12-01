@@ -225,20 +225,6 @@ func subseqScore(s, q string) int {
 	return max(80, 500-gaps*4)
 }
 
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
 // FileView is a read-only text preview.
 type FileView struct {
 	Path      string `json:"path"`

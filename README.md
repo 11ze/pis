@@ -53,8 +53,10 @@ See [`docs-dev/testing.md`](docs-dev/testing.md) for evidence and
 - **Project trust**: explicit dialog before project-local pi resources load;
   pi's own trust store is read, never written.
 - **Approvals**: optional Smart / Ask all / Allow all policy, once/session
-  grants, no auto-deny. When another guard such as `cc-safety-net` is detected,
-  PiS's guard stays off unless enabled in Settings.
+  grants, no auto-deny. When an approval guard such as `cc-safety-net` or
+  `pi-permission-system` is detected, PiS's guard stays off unless you enable
+  it. A sandbox such as `pi-sandbox` or `pi-deltabox` is detected separately:
+  it limits reach but does not decide, so approvals stay on.
 - **Plan mode**: read-only exploration and a plan; common mutating tools and
   shell commands are blocked until you turn it off. It is a workflow guardrail,
   not a sandbox.

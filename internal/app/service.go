@@ -67,11 +67,11 @@ type PlanStatus struct {
 
 // GuardStatus describes the approval extension state.
 type GuardStatus struct {
-	Policy   string   `json:"policy"`
-	Detected []string `json:"detected"`
-	Active   bool     `json:"active"`
-	Force    bool     `json:"force"`
-	Disabled bool     `json:"disabled"`
+	Policy   string               `json:"policy"`
+	Detected []guard.GuardPackage `json:"detected"`
+	Active   bool                 `json:"active"`
+	Force    bool                 `json:"force"`
+	Disabled bool                 `json:"disabled"`
 }
 
 // Diagnostics is the local support report. It contains paths and versions,
@@ -162,13 +162,17 @@ func (s *Service) guardStatus(cfg settings.Settings) GuardStatus {
 }
 
 // EffectiveGuardPolicy resolves app settings and detected guard packages to
-// the env value passed to the bridge.
-func EffectiveGuardPolicy(cfg settings.Settings, detected []string) string {
+// the env value passed to the bridge. Only a package that already decides
+// approvals suppresses PiS's own; a sandbox constrains the system but still
+// lets a destructive command run inside the project.
+func EffectiveGuardPolicy(cfg settings.Settings, detected []guard.GuardPackage) string {
 	if cfg.Permissions.Disabled || cfg.Permissions.Policy == settings.PolicyAllow {
 		return "off"
 	}
-	if len(detected) > 0 && !cfg.Permissions.Force {
-		return "off"
+	for _, pkg := range detected {
+		if pkg.Kind == guard.KindApproval && !cfg.Permissions.Force {
+			return "off"
+		}
 	}
 	return string(cfg.Permissions.Policy)
 }

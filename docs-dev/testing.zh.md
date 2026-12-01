@@ -143,6 +143,8 @@ PIS_WORKSPACE=/path/to/project go test ./internal/sessions -run TestListRealWork
 - 上下文徽标：百分比使用 10 px 文字，悬停时改变表面、边框和文字颜色。
 - 计划模式：只读管道可以运行，未加引号的重定向或 `python3 -c` 被拒绝，只有计划文件可写，`plan_mode_complete` 之后出现批准对话框。
 - 「设置 > 计划模式」列出检测到的计划扩展，「计划」按钮插入所选扩展的命令。
+- 「设置 > 审批」把检测到的审批 guard 和沙箱分两段说明；两者都没有时显示普通策略文案，不报错。
+- `powershell` 工具调用显示在 shell 卡片上，目标为命令。
 - 刷新期间刷新图标旋转。纯图标按钮显示提示。
 - 退出保护：运行中退出提示。
 - 更新检查和 Gatekeeper 流程。

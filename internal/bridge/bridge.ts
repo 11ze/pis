@@ -77,7 +77,6 @@ const READ_ONLY_COMMANDS: Record<string, true> = {
   ps: true,
   pwd: true,
   rg: true,
-  sed: true,
   sort: true,
   stat: true,
   tail: true,
@@ -169,7 +168,7 @@ const READ_ONLY_POWERSHELL: Record<string, true> = {
   "write-output": true,
 };
 
-const POWERSHELL_SEPARATORS = /[;|\n]/;
+const POWERSHELL_SEPARATORS = /[;&|\n]/;
 
 /** Why a PowerShell command may not run in plan mode, or null. */
 function planPowerShellRisk(command: string): string | null {
@@ -309,9 +308,6 @@ function planShellRisk(command: string): string | null {
     if (!READ_ONLY_COMMANDS[name]) {
       return `${name || "command"} is not a read-only command in plan mode`;
     }
-    if (name === "sed" && argv.some((arg) => /^-[a-z]*i/.test(arg) || arg === "--in-place")) {
-      return "sed -i edits files";
-    }
     if (name === "date" && argv.some((arg) => arg === "-s" || arg === "--set")) {
       return "date -s sets the clock";
     }
@@ -324,8 +320,11 @@ function planShellRisk(command: string): string | null {
         SHORT_WRITING_FLAGS[name]?.[arg.split("=")[0] ?? ""],
     );
     if (writing) return `${name} ${writing} writes a file or runs a program`;
-    if (name === "find" && argv.some((arg) => /^-(delete|exec|execdir|ok|okdir)$/.test(arg))) {
-      return "find can delete or execute in plan mode";
+    if (
+      name === "find" &&
+      argv.some((arg) => /^-(delete|exec|execdir|ok|okdir|fprint|fprint0|fprintf|fls)$/.test(arg))
+    ) {
+      return "find can delete, write, or execute in plan mode";
     }
     if (name === "fd" && argv.some((arg) => /^(-x|--exec|-X|--exec-batch)$/.test(arg))) {
       return "fd can execute a command in plan mode";
@@ -333,18 +332,21 @@ function planShellRisk(command: string): string | null {
     if (name === "tree" && argv.some((arg) => /^(-o|--output)$/.test(arg))) {
       return "tree -o writes a file";
     }
-    if (name === "sed" && argv.some((arg) => /^[0-9,$]*w\b/.test(arg) || /[^e]w$/.test(arg))) {
-      return "sed w writes a file";
-    }
     if (name === "git") {
+      if (argv.some((arg) => arg === "-c" || arg.startsWith("--config-env"))) {
+        return "git -c can run a configured program";
+      }
       const sub = gitSubcommand(argv);
       if (!READ_ONLY_GIT[sub]) return `git ${sub || "(none)"} is not read-only`;
       if (writing) return `git ${sub} ${writing} writes`;
-      if (
-        sub === "branch" &&
-        argv.some((arg) => /^-[a-zA-Z]*[dD]/.test(arg) || arg === "--delete")
-      ) {
-        return "git branch -d deletes branches";
+      if (sub === "branch") {
+        const rest = argv.slice(argv.indexOf(sub) + 1);
+        if (rest.some((arg) => /^-[a-zA-Z]*(dDmMcCf)/.test(arg) || arg === "--delete")) {
+          return "git branch can delete, rename, or create branches";
+        }
+        if (rest.some((arg) => !arg.startsWith("-"))) {
+          return "git branch with a name changes the repository";
+        }
       }
       if (sub === "grep" && argv.some((arg) => arg.startsWith("-O"))) {
         return "git grep -O runs a program";

@@ -147,6 +147,7 @@ Tests: `internal/trust/trust_test.go`.
 - `plan_mode_complete({ plan })` records the plan, and PiS asks before sending `Implement the plan.` after leaving plan mode.
 - Plan state is stored in a `pis-plan` entry and restored on session start.
 - Settings → Plan mode picks the implementation. `internal/guard/plan.go` detects `pi-plan-mode` and `plannotator` in pi `settings.json` and in `node_modules`; `PlanMode` persists the choice, and a package that disappears falls back to the built-in mode.
+- `internal/guard/guard.go` classifies other extensions by what they do to a tool call. An `approval` package (`cc-safety-net`, `pi-permission-system`, `@juicesharp/rpiv-permissions`) owns the prompt, so PiS approvals go off unless forced. A `sandbox` package (`pi-sandbox`, `pi-deltabox`) only limits reach, so PiS approvals stay on. `Detected` returns an empty slice, never nil, because the UI reads its length.
 
 Tests: `internal/bridge/bridge.test.ts`.
 

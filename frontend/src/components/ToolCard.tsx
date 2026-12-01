@@ -224,6 +224,7 @@ function QuestionCard({ tool, questions }: { tool: ToolBlock; questions: Questio
 function iconFor(name: string) {
   switch (name) {
     case "bash":
+    case "powershell":
       return SquareTerminal;
     case "read":
       return FileText;
@@ -243,6 +244,7 @@ function iconFor(name: string) {
 function labelFor(name: string) {
   switch (name) {
     case "bash":
+    case "powershell":
       return "Shell";
     case "read":
       return "Read";

@@ -156,7 +156,10 @@ export function mockBootstrap(): Bootstrap {
     plan: { mode: "pis", installed: [] },
     guard: {
       policy: settings.permissions.disabled ? "off" : settings.permissions.policy,
-      detected: [],
+      detected: [
+        { name: "cc-safety-net", kind: "approval" as const },
+        { name: "pi-sandbox", kind: "sandbox" as const },
+      ],
       active: !settings.permissions.disabled && settings.permissions.policy !== "allow",
       force: settings.permissions.force,
       disabled: settings.permissions.disabled,
@@ -164,8 +167,6 @@ export function mockBootstrap(): Bootstrap {
   };
 }
 
-export const mockPiStatus: PiStatus = pi;
-export const mockMenuCommand = (): void => {};
 export {
   mockDiff,
   mockGitStatus,

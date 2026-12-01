@@ -260,6 +260,8 @@ const zh: Record<string, string> = {
     "检测到另一个防护（{names}）；除非启用，否则内置审批保持关闭。",
   "Detected: {names}. Both guards are never enabled by default.":
     "检测到：{names}。两个防护不会同时默认启用。",
+  "A sandbox is present ({names}). It limits what a command can reach; PiS approvals stay available for destructive commands inside the project.":
+    "检测到沙箱（{names}）。沙箱限制命令能访问的范围；项目内的破坏性命令仍由 PiS 审批把关。",
   "Trust this project?": "信任此项目？",
   "This folder contains pi resources that can run code or change how the agent behaves. Trusting it lets pi load them for sessions in this project.":
     "此文件夹包含可运行代码或改变 agent 行为的 pi 资源。信任后，pi 会在此项目的会话中加载它们。",

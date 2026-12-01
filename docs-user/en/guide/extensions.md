@@ -61,7 +61,9 @@ the generic tool card and RPC dialog path.
 | `pi-subagents` | Agents tab and subagent cards, from `subagent` tool calls and results | The optional host component protocol is not implemented |
 | `@juicesharp/rpiv-ask-user-question` | Inline question card with options and selected answers | Uses the tool's RPC fallback |
 | `@juicesharp/rpiv-todo` | Plan tab reads `rpiv-todo-state` custom entries | Read-only view |
-| `cc-safety-net`, `@juicesharp/rpiv-permissions` | Detected as an existing guard; PiS approvals stay off by default | Their rules run inside pi and are not shown in PiS |
+| `cc-safety-net`, `pi-permission-system`, `@juicesharp/rpiv-permissions` | Detected as an existing approval guard; PiS approvals stay off by default | Their rules run inside pi and are not shown in PiS |
+| `pi-sandbox`, `pi-deltabox` | Detected as a sandbox; PiS approvals stay on | A sandbox limits reach but does not approve destructive commands |
+| `powershell` tool | Shell card, like `bash` | Windows only |
 | `pi-lens`, `pi-web-access`, `pi-open-artifact`, and other tools | Generic tool cards; statuses, widgets, and dialogs from RPC | No custom `ctx.ui.custom()` components |
 
 The bundled `pis-bridge` adds only `pis-*` commands: session tree, plan mode,

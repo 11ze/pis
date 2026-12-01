@@ -11,7 +11,7 @@ import (
 )
 
 // Version changes whenever the extension source changes.
-const Version = "8"
+const Version = "9"
 
 const (
 	extensionPrefix = "pis-bridge-"

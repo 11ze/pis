@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.19 (2026-12-01)
+
+- Detect `pi-permission-system` and `@juicesharp/rpiv-permissions` as approval guards, so PiS approvals stay off while one of them asks.
+- Detect `pi-sandbox` and `pi-deltabox` as sandboxes. They limit what a command can reach but do not decide destructive commands, so PiS approvals stay on.
+- Say which kind each detected package is in Settings → Approvals.
+- Fix the Approvals section throwing when no guard package is installed: the detected list was `null` instead of empty.
+- Show the `powershell` tool on the shell card, like `bash`, instead of a generic card.
+
 ## 0.0.18 (2026-11-30)
 
 - Plan mode now keeps its plan in one file under PiS's data folder and lets nothing else be written.

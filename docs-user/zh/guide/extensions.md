@@ -53,7 +53,9 @@ PiS 为以下扩展 API 提供专门显示。其他扩展使用通用工具卡�
 | `pi-subagents` | Agents 标签和子代理卡片，读取 `subagent` 工具调用和结果 | 未实现可选的主机组件协议 |
 | `@juicesharp/rpiv-ask-user-question` | 内联问题卡片，显示选项和已选答案 | 使用工具的 RPC 回退 |
 | `@juicesharp/rpiv-todo` | Plan 标签读取 `rpiv-todo-state` 自定义条目 | 只读显示 |
-| `cc-safety-net`、`@juicesharp/rpiv-permissions` | 识别为已有 guard，PiS 审批默认关闭 | 规则在 pi 内运行，PiS 不显示 |
+| `cc-safety-net`、`pi-permission-system`、`@juicesharp/rpiv-permissions` | 识别为已有审批 guard，PiS 审批默认关闭 | 规则在 pi 内运行，PiS 不显示 |
+| `pi-sandbox`、`pi-deltabox` | 识别为沙箱，PiS 审批保持开启 | 沙箱限制范围，但不审批破坏性命令 |
+| `powershell` 工具 | 与 `bash` 相同的 shell 卡片 | 仅 Windows |
 | `pi-lens`、`pi-web-access`、`pi-open-artifact` 等工具 | 通用工具卡片；通过 RPC 显示状态、widget 和对话框 | 不支持自定义 `ctx.ui.custom()` 组件 |
 
 内置 `pis-bridge` 只添加 `pis-*` 命令：会话树、计划模式和审批，不占用通用命令名。

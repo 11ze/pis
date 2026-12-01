@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"pis/internal/guard"
 	"pis/internal/settings"
 )
 
@@ -21,12 +22,18 @@ func TestEffectiveGuardPolicy(t *testing.T) {
 	if got := EffectiveGuardPolicy(allow, nil); got != "off" {
 		t.Fatalf("allow: %q", got)
 	}
-	if got := EffectiveGuardPolicy(base, []string{"npm:cc-safety-net"}); got != "off" {
+	if got := EffectiveGuardPolicy(base, []guard.GuardPackage{{Name: "cc-safety-net", Kind: guard.KindApproval}}); got != "off" {
 		t.Fatalf("detected guard should disable ours: %q", got)
 	}
 	forced := base
+	// A sandbox contains commands but decides no approvals, so it does not
+	// replace PiS's prompts.
+	sandbox := []guard.GuardPackage{{Name: "pi-sandbox", Kind: guard.KindSandbox}}
+	if got := EffectiveGuardPolicy(base, sandbox); got != "smart" {
+		t.Fatalf("sandbox should keep ours on: %q", got)
+	}
 	forced.Permissions.Force = true
-	if got := EffectiveGuardPolicy(forced, []string{"npm:cc-safety-net"}); got != "smart" {
+	if got := EffectiveGuardPolicy(forced, []guard.GuardPackage{{Name: "cc-safety-net", Kind: guard.KindApproval}}); got != "smart" {
 		t.Fatalf("forced: %q", got)
 	}
 }

@@ -4,7 +4,6 @@ import {
   type AgentMessage,
   type ContentBlock,
   type ImageContent,
-  type SessionStats,
   type Usage,
 } from "./pi-types";
 
@@ -319,6 +318,7 @@ export function toolTarget(name: string, args: Record<string, unknown>): string 
   const str = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : "");
   switch (name) {
     case "bash":
+    case "powershell":
       return str("command");
     case "read":
     case "write":
@@ -386,13 +386,4 @@ function backgroundNotification(
     error: stringField(data, "error") || xmlTag(content, "error") || undefined,
     exitCode: exitCode != null && Number.isFinite(exitCode) ? exitCode : undefined,
   };
-}
-
-/** A compact label for usage in the header. */
-export function usageLabel(usage?: Usage, stats?: SessionStats): string | null {
-  if (stats?.contextUsage?.percent != null) {
-    return `${Math.round(stats.contextUsage.percent)}%`;
-  }
-  if (!usage) return null;
-  return `${Math.round(usage.totalTokens / 1000)}k`;
 }

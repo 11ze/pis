@@ -6,14 +6,77 @@ import (
 	"testing"
 )
 
-func TestDetectedFromSettings(t *testing.T) {
-	dir := t.TempDir()
-	settings := `{"packages":["npm:pi-subagents","npm:cc-safety-net"]}`
-	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(settings), 0o600); err != nil {
+func writeSettings(t *testing.T, dir, body string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got := Detected(dir)
+}
+
+func names(pkgs []GuardPackage) []string {
+	out := make([]string, len(pkgs))
+	for i, pkg := range pkgs {
+		out[i] = pkg.Name
+	}
+	return out
+}
+
+func TestDetectedFromSettings(t *testing.T) {
+	dir := t.TempDir()
+	writeSettings(t, dir, `{"packages":["npm:pi-subagents","npm:cc-safety-net"]}`)
+	got := names(Detected(dir))
 	if len(got) != 1 || got[0] != "cc-safety-net" {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestDetectedNamesPermissionSystemAndSandbox(t *testing.T) {
+	dir := t.TempDir()
+	writeSettings(t, dir, `{"packages":["npm:@gotgenes/pi-permission-system@46.1.0","npm:pi-sandbox","npm:pi-deltabox"]}`)
+	got := Detected(dir)
+	want := []GuardPackage{
+		{Name: "pi-permission-system", Kind: KindApproval},
+		{Name: "pi-sandbox", Kind: KindSandbox},
+		{Name: "pi-deltabox", Kind: KindSandbox},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}
+
+// The ids feed a length check in the UI, so an absent guard must be an empty
+// array and never nil.
+func TestDetectedIsNeverNil(t *testing.T) {
+	got := Detected(t.TempDir())
+	if got == nil {
+		t.Fatal("nil slice serializes to null")
+	}
+	if len(got) != 0 {
+		t.Fatalf("got %v", got)
+	}
+}
+
+// A scoped fork and a plain entry are one guard, not two prompts.
+func TestDetectedDedupesForks(t *testing.T) {
+	dir := t.TempDir()
+	writeSettings(t, dir, `{"packages":[{"source":"npm:@gotgenes/pi-permission-system"},"pi-permission-system"]}`)
+	if got := Detected(dir); len(got) != 1 {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestDetectedFromNodeModules(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "npm", "node_modules", "@gotgenes", "pi-permission-system"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got := names(Detected(dir))
+	if len(got) != 1 || got[0] != "pi-permission-system" {
 		t.Fatalf("got %v", got)
 	}
 }

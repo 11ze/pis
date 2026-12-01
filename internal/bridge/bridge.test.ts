@@ -194,9 +194,79 @@ describe("bridge plan and path rules", () => {
       'grep -n "a > b" src/x.ts',
       'echo "use > to redirect"',
       "git log --format=%h | head -5",
-      "sed -n 1,10p file.ts",
       "go test ./...",
     ]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "bash", input: { command } },
+        ctx,
+      );
+      expect(result?.block).toBeUndefined();
+    }
+  });
+
+  it("refuses sed, which can write files and run programs", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    for (const command of [
+      "sed -n 1,10p f.txt",
+      "sed -n '/a/w /tmp/out.txt' f.txt",
+      "sed 's/a/touch x/e' f.txt",
+    ]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "bash", input: { command } },
+        ctx,
+      );
+      expect(result?.block).toBe(true);
+    }
+  });
+
+  it("refuses find output files and PowerShell statement chains", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    for (const command of [
+      "find . -fprint out.txt",
+      "find . -fls out.txt",
+      "find . -fprintf out.txt x",
+    ]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "bash", input: { command } },
+        ctx,
+      );
+      expect(result?.block).toBe(true);
+    }
+    for (const command of [
+      "Get-ChildItem && Remove-Item x",
+      "Get-ChildItem & Remove-Item x",
+      "Get-ChildItem; Remove-Item x",
+    ]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "powershell", input: { command } },
+        ctx,
+      );
+      expect(result?.block).toBe(true);
+    }
+  });
+
+  it("refuses git config overrides and branch changes, and keeps branch listing", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    for (const command of [
+      "git -c diff.external=touch diff",
+      "git -c core.pager=rm log",
+      "git branch newbranch",
+      "git branch -m old new",
+      "git branch -c a b",
+    ]) {
+      const result = await handlers.get("tool_call")!(
+        { toolName: "bash", input: { command } },
+        ctx,
+      );
+      expect(result?.block).toBe(true);
+    }
+    for (const command of ["git branch", "git branch -a", "git branch -vv"]) {
       const result = await handlers.get("tool_call")!(
         { toolName: "bash", input: { command } },
         ctx,

@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## 0.0.19（2026-12-01）
+
+- 把 `pi-permission-system` 和 `@juicesharp/rpiv-permissions` 识别为审批类 guard，它们负责询问时 PiS 审批保持关闭。
+- 把 `pi-sandbox` 和 `pi-deltabox` 识别为沙箱。它们限制命令能触及的范围，但不审批破坏性命令，因此 PiS 审批保持开启。
+- 「设置 > 审批」说明每个检测到的包属于哪一类。
+- 修复未安装任何 guard 时「审批」分区报错：检测列表是 `null` 而不是空数组。
+- `powershell` 工具使用与 `bash` 相同的 shell 卡片，不再落到通用卡片。
+
 ## 0.0.18（2026-11-30）
 
 - 计划模式把计划保存在 PiS 数据目录中的一个文件里，其他文件一律不可写。
