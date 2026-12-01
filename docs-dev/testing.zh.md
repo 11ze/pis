@@ -233,6 +233,20 @@ bun run dev:web
 - 测量命令。
 - 结果。
 
+## 0.0.19 检查
+
+- `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 30、前端和文档构建）。
+- `bun test internal/bridge/bridge.test.ts`：17 项通过。新增用例覆盖拒绝 `sed`、`find -fprint`/`-fls`/`-fprintf`、PowerShell 的 `&&`、`&`、`;` 链、`git -c`/`--config-env`、分支创建/重命名/复制，以及仍允许的 `git branch` 列表。
+- 每个绕过都先在加载后的 bridge 上以 `PIS_GUARD=off` 复现，修复后确认被拦截。修复前 `sed -n '/a/w out.txt' f` 和 `sed 's/a/touch x/e' f` 确实写入并执行了命令。
+- `internal/guard`：9 项测试。`Detected` 能识别 `pi-permission-system`、`@juicesharp/rpiv-permissions`、`pi-sandbox` 和 `pi-deltabox`；分支包去重；未安装时返回空切片而非 nil。
+- 真实机器：`guard.Detected(~/.pi/agent)` 只返回 `cc-safety-net`，与 `settings.json` 一致。
+- 在 ego-browser 中打开「设置 > 审批」，审批 guard 和沙箱分两段提示；两者都没有时显示普通策略文案。
+- 在 ego-browser 中打开对话，删除无用的 UI 组件后消息、气泡、工具和 diff 卡片均正常显示。
+- `powershell` 调用显示在 shell 卡片上，目标为命令。
+- Release workflow `46564290120` 通过。`v0.0.19` 有 23 个资产，没有 delta 文件。arm64 DMG 为 7,292,928 字节。
+- Release `v0.0.19` 已发布为 latest。
+- 从 0.0.18 更新：未测试。此环境没有已安装的旧版本。
+
 ## 0.0.18 检查
 
 - `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 29、前端和文档构建）。

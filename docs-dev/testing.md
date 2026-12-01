@@ -233,6 +233,20 @@ The budget is not an automated test. When you measure, record:
 - Command.
 - Result.
 
+## 0.0.19 checks
+
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 30, frontend and docs builds).
+- `bun test internal/bridge/bridge.test.ts`: 17 pass. New cases cover `sed` refusal, `find -fprint`/`-fls`/`-fprintf`, PowerShell `&&`, `&`, and `;` chains, `git -c`/`--config-env`, branch creation/rename/copy, and `git branch` listing still allowed.
+- Every bypass was first reproduced against the loaded bridge with `PIS_GUARD=off`, then confirmed blocked after the fix. `sed -n '/a/w out.txt' f` and `sed 's/a/touch x/e' f` really wrote and ran before the change.
+- `internal/guard`: 9 tests. `Detected` recognises `pi-permission-system`, `@juicesharp/rpiv-permissions`, `pi-sandbox`, and `pi-deltabox`; forks dedupe; an empty machine returns an empty slice, not nil.
+- Real machine: `guard.Detected(~/.pi/agent)` returns only `cc-safety-net`, matching `settings.json`.
+- Settings → Approvals in ego-browser lists the approval guard and the sandbox under separate notes, and shows the plain policy copy with neither.
+- A chat opened in ego-browser renders message, bubble, tool, and diff cards after the unused kit components were removed.
+- `powershell` calls render on the shell card with the command as the target.
+- Release workflow `46564290120` passed. `v0.0.19` has 23 assets and no delta files. The arm64 DMG is 7,292,928 bytes.
+- Release `v0.0.19` is published as latest.
+- Update from 0.0.18: skipped. No installed previous version in this environment.
+
 ## 0.0.18 checks
 
 - `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 29, frontend and docs builds).
