@@ -62,12 +62,15 @@ the generic tool card and RPC dialog path.
 | `@juicesharp/rpiv-ask-user-question` | Inline question card with options and selected answers | Uses the tool's RPC fallback |
 | `@juicesharp/rpiv-todo` | Plan tab reads `rpiv-todo-state` custom entries | Read-only view |
 | `cc-safety-net`, `pi-permission-system`, `@juicesharp/rpiv-permissions` | Detected as an existing approval guard; PiS approvals stay off by default | Their rules run inside pi and are not shown in PiS |
-| `pi-sandbox`, `pi-deltabox` | Detected as a sandbox; PiS approvals stay on | A sandbox limits reach but does not approve destructive commands |
+| `pi-sandbox`, `pi-agent-sandbox`, `pi-deltabox` | Detected as a sandbox; PiS approvals stay on | A sandbox limits reach but does not approve destructive commands |
+| `pi-goal-x`, `pi-codex-goal` | Detected as goal packages; the Goal button inserts their command when selected in Settings | Their goal loop, dashboard, and controls stay inside pi |
 | `powershell` tool | Shell card, like `bash` | Windows only |
 | `pi-lens`, `pi-web-access`, `pi-open-artifact`, and other tools | Generic tool cards; statuses, widgets, and dialogs from RPC | No custom `ctx.ui.custom()` components |
 
+The two goal packages declare the same tools. pi does not start when both are enabled. Settings shows a warning. Remove one with `pi remove`.
+
 The bundled `pis-bridge` adds only `pis-*` commands: session tree, plan mode,
-and approvals. It does not take a common command name.
+goals, and approvals. It does not take a common command name.
 
 This table lists the integrations that PiS handles by name. It is not a
 compatibility guarantee for every extension version. Read the release notes

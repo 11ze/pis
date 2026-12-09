@@ -130,7 +130,7 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 
 测试：`internal/trust/trust_test.go`。
 
-## 审批与计划模式
+## 审批、计划模式与目标
 
 `internal/bridge/bridge.ts` 在 pi 进程内运行。
 
@@ -144,9 +144,13 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - `plan_mode_complete({ plan })` 记录计划；退出计划模式后，PiS 在发送「Implement the plan.」前询问。
 - 计划状态保存在 `pis-plan` 条目中，并在会话启动时恢复。
 - 「设置 > 计划模式」选择实现。`internal/guard/plan.go` 从 pi 的 `settings.json` 和 `node_modules` 检测 `pi-plan-mode` 与 `plannotator`；`PlanMode` 保存选择，扩展消失时回退到内置模式。
-- `internal/guard/guard.go` 按扩展对工具调用做什么分类。`approval` 包（`cc-safety-net`、`pi-permission-system`、`@juicesharp/rpiv-permissions`）自己负责询问，除非强制启用，PiS 审批关闭。`sandbox` 包（`pi-sandbox`、`pi-deltabox`）只限制范围，PiS 审批保持开启。`Detected` 返回空切片而不是 nil，因为界面会读取它的长度。
-- 「设置 > 审批」用 `guardStatus` 渲染一行状态。状态行只说明一次当前生效的防护；旧的复选框描述和警告段落重复了同一件事。
-- 「设置 > 计划模式」用单选项列出内置模式和检测到的计划扩展。「计划」按钮只使用选中的选项。
+- `internal/guard/guard.go` 按扩展对工具调用做什么分类。`approval` 包（`cc-safety-net`、`pi-permission-system`、`@juicesharp/rpiv-permissions`）自己负责询问，除非强制启用，PiS 审批关闭。`sandbox` 包（`pi-sandbox`、`pi-agent-sandbox`、`pi-deltabox`）只限制范围，PiS 审批保持开启。`Detected` 返回空切片而不是 nil，因为界面会读取它的长度。
+- 「设置 > 审批」列出每个来源，带「已启用」「已关闭」或「已安装」标记和文档链接。选择 PiS 会强制开启；选择审批扩展会关闭 PiS 审批。PiS 生效时显示智能、全部询问的策略行。
+- 「设置 > 计划模式」固定列出 PiS 内置、`pi-plan-mode` 和 Plannotator。未安装的选项禁用；每行链接到对应仓库或 PiS 审批说明页。
+- 「设置 > 目标」选择目标实现。`internal/guard/goal.go` 从 pi 的 `settings.json` 和 `node_modules` 检测 `pi-goal-x` 与 `pi-codex-goal`；`GoalMode` 保存选择，包消失时回退到 PiS，并接受 `off`。
+- bridge 把内置目标保存在 `pis-goal` 条目中，会话启动时恢复，提供 `/pis-goal set|clear`，并在每次运行时把目标加入系统提示词。`pis:goal` 状态把目标带到输入框。
+- 「设置 > 目标」列出内置来源、每个检测到的包和「关闭」。每行链接到对应仓库或 PiS 设置说明页。
+- 两个目标包声明了相同的工具。同时启用时 pi 无法启动。「设置 > 目标」显示警告，PiS 不会禁用包。
 
 ## 沙箱
 

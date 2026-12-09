@@ -116,7 +116,7 @@ Check:
 Smart uses heuristics. Some commands and extension tools do not trigger an approval.
 
 Select Ask all when every call must ask.
-Clear Use PiS approvals to turn off built-in approvals.
+Select Allow all, or an approval extension, in Settings → Approvals to turn off built-in approvals.
 
 ## Too many approval prompts
 

@@ -2,6 +2,17 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.23 (2026-12-09)
+
+- Redesign Settings → Approvals as a list of every approval source: PiS built-in, each detected approval extension, and Allow all. Each row shows Active, Off, or Installed, selecting PiS forces it on, and an open-documentation button links to the source's page.
+- List PiS built-in, pi-plan-mode, and Plannotator in Settings → Plan mode even when a package is not installed. Unavailable rows are disabled, and each row links to its repository.
+- List the PiS sandbox, each detected sandbox extension (including `pi-agent-sandbox`), and No sandbox in Settings → Sandbox, with the same state badges and documentation links.
+- Add a session Goal: the composer's Goal button sets one objective, PiS keeps it in the system context across turns, and the objective appears above the composer until cleared.
+- Add Settings → Goal. It detects `pi-goal-x` and `pi-codex-goal`, selects the built-in goal, a detected package, or Off, and links each source to its documentation.
+- Warn in Settings → Goal when both goal packages are installed. pi does not start when both declare the same tools.
+- Wrap long paths and URLs inside notification toasts instead of letting them overflow the card.
+- Keep the Delete selected chats tooltip visible while nothing is selected, and remove the Done label from the Select chats toggle.
+
 ## 0.0.22 (2026-12-01)
 
 - Add Settings → Sandbox: every new pi process runs inside a macOS `sandbox-exec` boundary that allows writes only in the project, pi's own folders, the plan file, and temporary storage. Reads, credentials, and the network stay open.

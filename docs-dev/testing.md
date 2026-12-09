@@ -142,10 +142,10 @@ Use real pi and a real project. Check:
 - Skills: search filters the list, skills.sh opens, and Add skill path is above the list. Extension paths and packages use forms above their lists. MCP servers link to pi's documentation.
 - Context badge: the percentage uses 10 px text and changes surface, border, and text color on hover.
 - Plan mode: a read-only pipe runs, an unquoted redirect or `python3 -c` is refused, only the plan file is writable, and the approval dialog appears after `plan_mode_complete`.
-- Settings → Plan mode lists detected planning packages, and the Plan button inserts the chosen extension's command.
-- Settings → Approvals shows one status line: plain when no other guard exists, the guard's name when one is detected, and the off copy for Allow all. The line and the switch description never repeat the same sentence.
-- Settings → Sandbox describes the write boundary, is disabled where `sandbox-exec` is missing, and asks before it turns on. With it on, a new chat runs under the generated profile: `pgrep -fl sandbox-exec` shows the process and a write outside the project fails.
-- Settings → Plan mode shows the built-in mode and each detected planning package as radio options.
+- Settings → Plan mode lists PiS built-in, pi-plan-mode, and Plannotator; an uninstalled row is disabled, and the Plan button inserts the chosen extension's command.
+- Settings → Approvals lists PiS built-in, each detected approval extension, and Allow all as cards with an Active, Off, or Installed badge. Selecting an extension turns PiS off; selecting PiS forces it on.
+- Settings → Sandbox lists the PiS boundary, each detected sandbox extension, and No sandbox. The boundary is disabled where `sandbox-exec` is missing and asks before it turns on. With it on, a new chat runs under the generated profile: `pgrep -fl sandbox-exec` shows the process and a write outside the project fails.
+- Every source row in Approvals, Plan mode, Goal, and Sandbox has an open-documentation button that calls `Desktop.OpenExternal`.
 - Appearance → Language offers Automatic, which follows the system language; the page and native menus both switch.
 - Appearance → Show raw extension widgets asks for confirmation before it turns on.
 - The Settings dialog keeps one height when you switch sections.
@@ -250,12 +250,16 @@ The budget is not an automated test. When you measure, record:
 
 ## 0.0.19 checks
 
-- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 30, frontend and docs builds).
-- `bun test internal/bridge/bridge.test.ts`: 17 pass. New cases cover `sed` refusal, `find -fprint`/`-fls`/`-fprintf`, PowerShell `&&`, `&`, and `;` chains, `git -c`/`--config-env`, branch creation/rename/copy, and `git branch` listing still allowed.
+- `bun run check`: pass (Go format, build, vet, tests, frontend checks, bridge tests, Vitest 33, frontend and docs builds).
+- `bun test internal/bridge/bridge.test.ts`: 20 pass. Cases cover `sed` refusal, `find -fprint`/`-fls`/`-fprintf`, PowerShell `&&`, `&`, and `;` chains, `git -c`/`--config-env`, branch creation/rename/copy, `git branch` listing still allowed, and the goal command setting, clearing, and restoring `pis:goal`.
 - Every bypass was first reproduced against the loaded bridge with `PIS_GUARD=off`, then confirmed blocked after the fix. `sed -n '/a/w out.txt' f` and `sed 's/a/touch x/e' f` really wrote and ran before the change.
-- `internal/guard`: 9 tests. `Detected` recognises `pi-permission-system`, `@juicesharp/rpiv-permissions`, `pi-sandbox`, and `pi-deltabox`; forks dedupe; an empty machine returns an empty slice, not nil.
+- `internal/guard`: 9 tests. `Detected` recognises `pi-permission-system`, `@juicesharp/rpiv-permissions`, `pi-sandbox`, `pi-agent-sandbox`, and `pi-deltabox`; forks dedupe; an empty machine returns an empty slice, not nil.
+- Goal detection: 5 tests. `GoalPackages` reads user and trusted project settings and `node_modules`, ignores unrelated `pi-goal-*` names, and returns an empty array rather than nil.
+- Real packages: `pi-goal-x` 0.36.1 and `pi-codex-goal` 0.7.14. `/goal` and `/create-goal` are in the command list. The app inserts the matching command.
+- Conflict: pi exits when both packages load. It reports `Tool "get_goal" conflicts with .../pi-codex-goal`. Settings → Goal shows the warning.
 - Real machine: `guard.Detected(~/.pi/agent)` returns only `cc-safety-net`, matching `settings.json`.
-- Settings → Approvals in ego-browser lists the approval guard and the sandbox under separate notes, and shows the plain policy copy with neither.
+- Settings → Approvals in ego-browser lists PiS built-in, each detected approval extension, and Allow all, each with a badge and a documentation button. Plan mode lists the built-in mode plus pi-plan-mode and Plannotator, with the uninstalled rows disabled. Sandbox lists the PiS boundary, each detected sandbox extension, and No sandbox.
+- Settings → Goal lists PiS built-in, pi-goal-x, pi-codex-goal, and Off. The composer popover sets a goal, shows it above the composer, and clears it.
 - A chat opened in ego-browser renders message, bubble, tool, and diff cards after the unused kit components were removed.
 - `powershell` calls render on the shell card with the command as the target.
 - Release workflow `46564290120` passed. `v0.0.19` has 23 assets and no delta files. The arm64 DMG is 7,292,928 bytes.

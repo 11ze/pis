@@ -27,10 +27,11 @@ V1 已完成，并针对 macOS arm64 打包验证。Release workflow 为 macOS�
 - **流式聊天**：Streamdown Markdown、GFM 表格、Shiki 代码、KaTeX 数学、Mermaid 图、CJK 换行、思考块（近似时长）、图片、工具卡片、实时 shell 输出、diff、压缩、重试、用量和费用。
 - **工具卡片**：`bash`、`read`、`edit`、`write`、`grep`、`find`、`ls`、`todo`、`ask_user_question`、子代理，以及任意扩展工具（通用卡片）。长输出默认限制高度，并提供「展开全部」和「收起」。
 - **输入框**：`@file` 搜索、pi 斜杠命令、图片粘贴和拖放、文本附件、按会话保存草稿、模型和思考级别选择器，以及设置中的代码字号、界面大小和发送键。
-- **扩展**：现有 pi 扩展原样加载。RPC 对话框显示在内联坞中，状态和 widget 安静显示，扩展错误可见。内置 bridge 只以 `pis-*` 名称提供会话树、计划模式和可选 Smart 审批。
+- **扩展**：现有 pi 扩展原样加载。RPC 对话框显示在内联坞中，状态和 widget 安静显示，扩展错误可见。内置 bridge 只以 `pis-*` 名称提供会话树、计划模式、目标和可选 Smart 审批。
 - **项目信任**：加载项目级 pi 资源前显示明确对话框。pi 自己的信任存储只读，不写入。
-- **审批**：可选 Smart / Ask all / Allow all 策略，支持一次和会话内授权，不自动拒绝。检测到 `cc-safety-net`、`pi-permission-system` 等审批 guard 时，PiS 的内置 guard 默认关闭，除非在设置中启用。`pi-sandbox`、`pi-deltabox` 这类沙箱单独识别：它们限制访问范围，但不做审批，因此内置审批保持开启。
+- **审批**：可选 Smart / Ask all / Allow all 策略，支持一次和会话内授权，不自动拒绝。检测到 `cc-safety-net`、`pi-permission-system` 等审批 guard 时，PiS 的内置 guard 默认关闭，除非在设置中启用。`pi-sandbox`、`pi-agent-sandbox`、`pi-deltabox` 这类沙箱单独识别：它们限制访问范围，但不做审批，因此内置审批保持开启。
 - **计划模式**：只读探索和计划。常见修改类工具和 shell 命令会被阻止。它是工作流保护，不是沙箱。
+- **目标**：每个会话一个持续目标，保留在系统上下文中并显示在输入区上方。设置可选择内置目标、检测到的 `pi-goal-x` 或 `pi-codex-goal` 包，或关闭。两个包不能同时运行。
 - **更改与文件**：Git 分支和状态、逐文件统一 diff、复制 patch、逐文件还原到 HEAD 并确认、显示文件、文件列表和只读预览。
 - **pi 配置**：查看 pi 加载的默认值、自定义提供商和模型、技能、扩展、包和 MCP 服务器，并在配置变化时确认。可以修改启动默认值、兼容提供商及其模型、技能和扩展路径、包来源。设置提供分区列表和搜索；提供商和模型字段可搜索，模型弹窗按提供商过滤。只有你保存时，写入才进入 pi 自己的文件；已保存的 API 密钥不会读回。
 - **MCP 与工作树**：管理用户级和项目级 MCP 条目（添加、启用、删除；高级字段留在 `mcp.json`），以及列出、创建、打开和移除 Git 工作树。移除有未提交文件的工作树会被拒绝；强制移除需要第二次确认。
@@ -110,7 +111,7 @@ mygo 窗口（Go，系统 WebView）
   ├─ typed IPC 服务：Desktop、Agent、Sessions、Files、Git、Auth
   ├─ 每个打开会话一个 `pi --mode rpc` 进程
   ├─ 快速 session JSONL 读取，用于首屏
-  ├─ 内置 `pis-bridge` pi 扩展（会话树、计划、审批）
+  ├─ 内置 `pis-bridge` pi 扩展（会话树、计划、目标、审批）
   └─ React 19 前端（Vite、Tailwind、Base UI/shadcn、
      Streamdown code/Mermaid 插件、TanStack Virtual）
 ```

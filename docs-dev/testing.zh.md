@@ -142,9 +142,10 @@ PIS_WORKSPACE=/path/to/project go test ./internal/sessions -run TestListRealWork
 - 技能：搜索过滤列表，skills.sh 可打开，「添加技能路径」在列表上方。扩展路径和包的表单位于各自列表上方。MCP 服务器提供 pi 文档链接。
 - 上下文徽标：百分比使用 10 px 文字，悬停时改变表面、边框和文字颜色。
 - 计划模式：只读管道可以运行，未加引号的重定向或 `python3 -c` 被拒绝，只有计划文件可写，`plan_mode_complete` 之后出现批准对话框。
-- 「设置 > 计划模式」用单选项列出内置模式和检测到的计划扩展，「计划」按钮使用所选实现。
-- 「设置 > 审批」显示一行状态：没有其他防护时显示普通文案，检测到防护时写出名称，「全部允许」时显示关闭文案。状态行和开关说明不重复同一句。
-- 「设置 > 沙箱」说明写入边界；缺少 `sandbox-exec` 时禁用；开启前询问。开启后，新对话在生成的配置下运行：`pgrep -fl sandbox-exec` 能看到进程，写到项目外会失败。
+- 「设置 > 计划模式」列出 PiS 内置、pi-plan-mode 和 Plannotator；未安装项禁用，「计划」按钮插入所选扩展的命令。
+- 「设置 > 审批」用卡片列出 PiS 内置、每个检测到的审批扩展和「全部允许」，带「已启用」「已关闭」或「已安装」标记。选择扩展会关闭 PiS；选择 PiS 会强制开启。
+- 「设置 > 沙箱」列出 PiS 边界、每个检测到的沙箱扩展和「不启用沙箱」。缺少 `sandbox-exec` 时禁用边界；开启前询问。开启后，新对话在生成的配置下运行：`pgrep -fl sandbox-exec` 能看到进程，写到项目外会失败。
+- 审批、计划模式、目标和沙箱的每个来源行都有文档按钮，调用 `Desktop.OpenExternal`。
 - 「外观 > 语言」提供「自动」，跟随系统语言；页面和原生菜单同时切换。
 - 「外观 > 显示原始扩展组件」在开启前要求确认。
 - 切换分区时，设置对话框高度不变。
@@ -249,12 +250,16 @@ bun run dev:web
 
 ## 0.0.19 检查
 
-- `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 30、前端和文档构建）。
-- `bun test internal/bridge/bridge.test.ts`：17 项通过。新增用例覆盖拒绝 `sed`、`find -fprint`/`-fls`/`-fprintf`、PowerShell 的 `&&`、`&`、`;` 链、`git -c`/`--config-env`、分支创建/重命名/复制，以及仍允许的 `git branch` 列表。
+- `bun run check`：通过（Go 格式、构建、vet、测试、前端检查、bridge 测试、Vitest 33、前端和文档构建）。
+- `bun test internal/bridge/bridge.test.ts`：20 项通过。用例覆盖拒绝 `sed`、`find -fprint`/`-fls`/`-fprintf`、PowerShell 的 `&&`、`&`、`;` 链、`git -c`/`--config-env`、分支创建/重命名/复制、仍允许的 `git branch` 列表，以及目标命令的设置、清除和 `pis:goal` 恢复。
 - 每个绕过都先在加载后的 bridge 上以 `PIS_GUARD=off` 复现，修复后确认被拦截。修复前 `sed -n '/a/w out.txt' f` 和 `sed 's/a/touch x/e' f` 确实写入并执行了命令。
-- `internal/guard`：9 项测试。`Detected` 能识别 `pi-permission-system`、`@juicesharp/rpiv-permissions`、`pi-sandbox` 和 `pi-deltabox`；分支包去重；未安装时返回空切片而非 nil。
+- `internal/guard`：9 项测试。`Detected` 能识别 `pi-permission-system`、`@juicesharp/rpiv-permissions`、`pi-sandbox`、`pi-agent-sandbox` 和 `pi-deltabox`；分支包去重；未安装时返回空切片而非 nil。
+- 目标检测：5 项测试。`GoalPackages` 读取用户与受信任项目的设置和 `node_modules`，忽略无关的 `pi-goal-*` 名称，返回空数组而非 nil。
+- 真实包：`pi-goal-x` 0.36.1 和 `pi-codex-goal` 0.7.14。命令列表中有 `/goal` 和 `/create-goal`。应用插入对应命令。
+- 冲突：两个包同时加载时 pi 退出。它报告 `Tool "get_goal" conflicts with .../pi-codex-goal`。「设置 > 目标」显示警告。
 - 真实机器：`guard.Detected(~/.pi/agent)` 只返回 `cc-safety-net`，与 `settings.json` 一致。
-- 在 ego-browser 中打开「设置 > 审批」，只显示一行状态；检测到审批 guard 时写出名称，尚未有重复提示。
+- 在 ego-browser 中打开「设置 > 审批」，列出 PiS 内置、每个检测到的审批扩展和「全部允许」，每项带状态标记和文档按钮。计划模式列出内置模式、pi-plan-mode 和 Plannotator，未安装项禁用。沙箱列出 PiS 边界、每个检测到的沙箱扩展和「不启用沙箱」。
+- 「设置 > 目标」列出 PiS 内置、pi-goal-x、pi-codex-goal 和「关闭」。输入框弹层可以设置目标，目标显示在输入区上方，并可清除。
 - 在 ego-browser 中打开对话，删除无用的 UI 组件后消息、气泡、工具和 diff 卡片均正常显示。
 - `powershell` 调用显示在 shell 卡片上，目标为命令。
 - Release workflow `46564290120` 通过。`v0.0.19` 有 23 个资产，没有 delta 文件。arm64 DMG 为 7,292,928 字节。

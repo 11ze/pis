@@ -97,9 +97,9 @@ PiS detects other extensions that react to tool calls, and treats two kinds diff
 | Kind | Packages | Effect on PiS approvals |
 |---|---|---|
 | Approval | `cc-safety-net`, `pi-permission-system`, `@juicesharp/rpiv-permissions` | Off by default; the other extension asks |
-| Sandbox | `pi-sandbox`, `pi-deltabox` | Stay on; a sandbox limits reach, it does not decide |
+| Sandbox | `pi-sandbox`, `pi-agent-sandbox`, `pi-deltabox` | Stay on; a sandbox limits reach, it does not decide |
 
-An approval extension replaces PiS's prompts, so two guards do not ask twice. Settings turns PiS approvals back on, and then each tool call can ask twice.
+An approval extension replaces PiS's prompts, so two guards do not ask twice. Settings → Approvals selects one source: choosing PiS built-in forces its approvals on, and each tool call can then ask twice. PiS never disables or edits the other package.
 
 A sandbox restricts what a command may read, write, or reach on the network. A command that stays inside the project still runs, so PiS approvals remain useful for destructive commands.
 

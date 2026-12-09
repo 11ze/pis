@@ -104,9 +104,10 @@ Icons:
 - When the default provider is Automatic, the model popup shows a provider list on the left. It filters the model list to one provider; the full model list never appears at once.
 - Appearance and Notifications are separate sections. Provider sign-in lives in Models and providers, not a separate Providers page.
 - The settings surface has a fixed height (`min(760px, calc(100dvh - 64px))`); the section list does not move when a section is shorter or taller.
-- Approvals shows one state line, the three policies, and the Use PiS approvals switch. A detected approval extension is named in that line once, never repeated in the switch description and a warning below it.
-- Sandbox explains the write boundary before the switch: the project, pi's own folders, the plan file, and temporary storage. Turning it on asks once.
-- Plan mode lists the built-in mode and each detected planning package as radio options.
+- Approvals lists PiS built-in, each detected approval extension, and Allow all as cards with an Active, Off, or Installed badge and a documentation button. Selecting PiS forces it on; the Smart and Ask all policy row appears only while PiS is active.
+- Sandbox lists the PiS boundary, each detected sandbox extension, and No sandbox. The section explains the write boundary before the cards: the project, pi's own folders, the plan file, and temporary storage. Turning the PiS boundary on asks once.
+- Plan mode always lists PiS built-in, pi-plan-mode, and Plannotator; an uninstalled option is disabled.
+- Goal lists PiS built-in, pi-goal-x, pi-codex-goal, and Off. The built-in goal's Goal button opens a popover that sets, shows, or clears the objective; an active goal appears in the status rail above the composer. When both packages are installed, the section warns that pi does not start.
 - Language offers Automatic (follow the system), English, and Chinese.
 - The raw extension widget switch off by default. Turning it on asks once, because a terminal widget can render wrong or break the window.
 

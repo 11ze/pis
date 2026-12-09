@@ -129,6 +129,16 @@ button drives it or the built-in mode.
 
 Plan mode is not a sandbox. See [Trust, approvals, and plan mode](/guide/approvals).
 
+## Goal toggle
+
+The Goal button sets one objective for the session.
+
+- With PiS built-in, the objective stays in the session system context. PiS shows it above the composer. You send each turn.
+- With `pi-goal-x` or `pi-codex-goal`, the button inserts the package command. The package runs the goal loop.
+- With Off, the button is not shown.
+
+Open the button to read the objective, replace it, or clear it.
+
 ## Send button
 
 The round button on the right sends the message.

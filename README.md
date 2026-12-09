@@ -48,18 +48,22 @@ See [`docs-dev/testing.md`](docs-dev/testing.md) for evidence and
   controls for code/interface size and Enter-to-send.
 - **Extensions**: existing pi extensions load unchanged; RPC dialogs appear in
   an inline dock; statuses and widgets are shown quietly; extension errors are
-  visible. Shipped bridge adds tree navigation, plan mode, and optional smart
-  approvals under `pis-*` names only.
+  visible. Shipped bridge adds tree navigation, plan mode, goals, and
+  optional smart approvals under `pis-*` names only.
 - **Project trust**: explicit dialog before project-local pi resources load;
   pi's own trust store is read, never written.
 - **Approvals**: optional Smart / Ask all / Allow all policy, once/session
   grants, no auto-deny. When an approval guard such as `cc-safety-net` or
   `pi-permission-system` is detected, PiS's guard stays off unless you enable
-  it. A sandbox such as `pi-sandbox` or `pi-deltabox` is detected separately:
-  it limits reach but does not decide, so approvals stay on.
+  it. A sandbox such as `pi-sandbox`, `pi-agent-sandbox`, or `pi-deltabox` is
+  detected separately: it limits reach but does not decide, so approvals stay on.
 - **Plan mode**: read-only exploration and a plan; common mutating tools and
   shell commands are blocked until you turn it off. It is a workflow guardrail,
   not a sandbox.
+- **Goal**: one standing objective per session, kept in the system context and
+  shown above the composer. Settings selects the built-in goal, a detected
+  `pi-goal-x` or `pi-codex-goal` package, or Off. The two packages cannot run
+  together.
 - **Changes and files**: Git branch/status, per-file unified diff, copy patch,
   per-file revert-to-HEAD with confirmation, reveal, file list and read-only
   preview.
@@ -168,7 +172,7 @@ mygo window (Go, system webview)
   ├─ typed IPC services: Desktop, Agent, Sessions, Files, Git, Auth
   ├─ one `pi --mode rpc` process per open session
   ├─ fast session JSONL reader for first paint
-  ├─ bundled `pis-bridge` pi extension (tree nav, plan, approvals)
+  ├─ bundled `pis-bridge` pi extension (tree nav, plan, goals, approvals)
   └─ React 19 frontend (Vite, Tailwind, Base UI/shadcn,
      Streamdown code/Mermaid plugins, TanStack Virtual)
 ```

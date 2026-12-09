@@ -159,27 +159,27 @@ When the path does not run, PiS shows the error for that path and does not switc
 
 ## Approvals
 
-There are three approval policies: Smart, Ask all, and Allow all.
+The section lists every approval source on this machine, with an Active, Off, or Installed badge:
 
-Use PiS approvals controls built-in approvals:
+- **PiS built-in**: the Smart and Ask all policies. Selecting it forces PiS approvals on, even when another approval extension is installed.
+- **Each detected approval extension** (`cc-safety-net`, `pi-permission-system`, and similar): installed and asking on its own. Selecting one turns PiS approvals off. PiS cannot switch the extension off.
+- **Allow all**: no prompts; built-in approvals stay off.
 
-- When it is on, PiS forces built-in approvals on.
-- When it is off, PiS turns built-in approvals off. This is useful when you use another guard.
-- When an approval extension is present, built-in approvals are off by default. A sandbox extension does not turn them off: PiS approvals stay on.
+While PiS built-in is active, the PiS policy row chooses Smart or Ask all. Smart covers destructive shell commands, sensitive files, and edits outside the workspace. It is a rule check, not a sandbox.
 
-The section shows one status line:
-
-- No other guard: PiS approvals are on.
-- Another approval guard: the line names it, and says that it decides each tool call.
-- Allow all: the line says approvals are off.
-
-Allow all also turns off built-in approvals.
+The open-documentation button beside a source opens its repository, or the PiS approvals page for the built-in source, in your browser.
 
 See [Trust, approvals, and plan mode](/guide/approvals).
 
 ## Sandbox
 
-The sandbox confines each new pi process to the project folder.
+The section lists the sandbox sources:
+
+- **PiS sandbox**: the built-in write boundary described below.
+- **Each detected sandbox extension** (`pi-sandbox`, `pi-agent-sandbox`, `pi-deltabox`): runs inside pi; PiS cannot switch it on or off.
+- **No sandbox**: turns the built-in boundary off.
+
+The PiS sandbox confines each new pi process to the project folder.
 
 - A command that writes outside the project fails.
 - pi can still write its own configuration and sessions, the plan file, and temporary storage.
@@ -189,11 +189,33 @@ The sandbox confines each new pi process to the project folder.
 
 The sandbox needs macOS with `sandbox-exec`. PiS shows the setting as unavailable on other systems. The sandbox is a write boundary; it does not replace approvals.
 
+The PiS sandbox and an installed sandbox extension are independent. Enabling one does not disable the other: the extension runs inside pi, while the PiS sandbox wraps the pi process.
+
 ## Plan mode
 
-Plan mode keeps planning read-only: it writes one plan file, then asks for approval. The section lists the built-in mode and each detected planning extension. The Plan button uses only the selected option.
+Plan mode keeps planning read-only: it writes one plan file, then asks for approval. The section lists PiS built-in, `pi-plan-mode`, and Plannotator. An option that is not installed is disabled. The Plan button uses only the selected source; other planning extensions stay installed and keep their own commands.
+
+The open-documentation button beside an option opens its repository, or the PiS approvals page for the built-in source, in your browser.
 
 See [Trust, approvals, and plan mode](/guide/approvals).
+
+## Goal
+
+This section selects the goal source.
+
+- **PiS built-in**: PiS keeps one objective in the session system context. You send each turn.
+- **`pi-goal-x` and `pi-codex-goal`**: PiS detects these packages. Select one to change the command that the Goal button runs. The package adds its own goal loop and dashboard.
+- **Off**: PiS hides the Goal button and adds no goal.
+
+The two goal packages declare the same tools. pi does not start when both are enabled. Remove one with `pi remove` before you select a source.
+
+The Goal button below the composer sets the objective or clears it. PiS shows the objective above the composer. The objective stays in the session until you clear it.
+
+The document button opens the package repository, or this page for the built-in source.
+
+![Goal source settings](/images/goal.png)
+
+See [Composer](/guide/composer) for the Goal button.
 
 ## Updates
 

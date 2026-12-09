@@ -133,7 +133,7 @@ A trusted project starts pi with `--approve`. PiS never writes the pi trust file
 
 Tests: `internal/trust/trust_test.go`.
 
-## Approvals and plan mode
+## Approvals, plan mode, and goals
 
 `internal/bridge/bridge.ts` runs inside pi.
 
@@ -147,9 +147,13 @@ Tests: `internal/trust/trust_test.go`.
 - `plan_mode_complete({ plan })` records the plan, and PiS asks before sending `Implement the plan.` after leaving plan mode.
 - Plan state is stored in a `pis-plan` entry and restored on session start.
 - Settings → Plan mode picks the implementation. `internal/guard/plan.go` detects `pi-plan-mode` and `plannotator` in pi `settings.json` and in `node_modules`; `PlanMode` persists the choice, and a package that disappears falls back to the built-in mode.
-- `internal/guard/guard.go` classifies other extensions by what they do to a tool call. An `approval` package (`cc-safety-net`, `pi-permission-system`, `@juicesharp/rpiv-permissions`) owns the prompt, so PiS approvals go off unless forced. A `sandbox` package (`pi-sandbox`, `pi-deltabox`) only limits reach, so PiS approvals stay on. `Detected` returns an empty slice, never nil, because the UI reads its length.
-- Settings → Approvals renders one status line from `guardStatus`. The line names the active guard once; the old checkbox description and the warning paragraph said the same thing twice.
-- Settings → Plan mode lists the built-in mode and each detected planning package as a radio group; the Plan button uses the selected option only.
+- `internal/guard/guard.go` classifies other extensions by what they do to a tool call. An `approval` package (`cc-safety-net`, `pi-permission-system`, `@juicesharp/rpiv-permissions`) owns the prompt, so PiS approvals go off unless forced. A `sandbox` package (`pi-sandbox`, `pi-agent-sandbox`, `pi-deltabox`) only limits reach, so PiS approvals stay on. `Detected` returns an empty slice, never nil, because the UI reads its length.
+- Settings → Approvals lists every source with an Active, Off, or Installed badge and a documentation link. Selecting PiS forces the guard on; selecting an approval extension turns PiS approvals off. The policy row (Smart, Ask all) appears while PiS is active.
+- Settings → Plan mode always lists PiS built-in, `pi-plan-mode`, and Plannotator. An uninstalled option is disabled; each row links to its repository or the PiS approvals page.
+- Settings → Goal selects the goal source. `internal/guard/goal.go` detects `pi-goal-x` and `pi-codex-goal` in the pi `settings.json` files and in `node_modules`. `GoalMode` stores the selection. If the package is absent, the mode falls back to Pis. The `off` mode hides the button.
+- The bridge keeps the built-in goal in a `pis-goal` entry. It restores the entry on session start. It provides `/pis-goal set|clear` and adds the objective to the system prompt on each run. The `pis:goal` status carries the objective to the composer.
+- Settings → Goal lists the built-in source, each detected package, and Off. Each row links to its repository or the PiS settings page.
+- The two goal packages declare the same tools. pi exits when both are enabled. Settings → Goal shows a warning. PiS does not disable a package.
 
 Tests: `internal/bridge/bridge.test.ts`.
 
