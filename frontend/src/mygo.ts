@@ -44,6 +44,13 @@ export interface Bootstrap {
   plan: PlanStatus;
   goal: GoalStatus;
   /**
+   * Computer and Browser list the detected desktop-control and
+   * browser-control packages. PiS has no tools of its own for either; it
+   * gates their tools in plan mode and smart approvals.
+   */
+  computer: SurfacePackage[];
+  browser: SurfacePackage[];
+  /**
    * Locale is the interface language resolved from the setting: "en" or
    * "zh". "auto" follows the system language at launch and stays with it
    * until the next reload, so a running page never switches under the user.
@@ -283,6 +290,10 @@ export interface Preferences {
   planMode?: string;
   goalMode?: string;
   sandbox?: boolean;
+  checkInterval?: number;
+  showUpdateButton?: boolean;
+  resumeAfterUpdate?: boolean;
+  blockWhileRunning?: boolean;
 }
 
 /** PromptRequest sends a message. */
@@ -419,6 +430,10 @@ export interface Settings {
   piConfigHash?: string;
   planMode?: string;
   goalMode?: string;
+  checkInterval: number;
+  showUpdateButton: boolean;
+  resumeAfterUpdate: boolean;
+  blockUpdateWhileRunning: boolean;
 }
 
 /** Snapshot is the configuration shown in the page. */
@@ -483,6 +498,13 @@ export interface Summary {
   updatedAt: string;
 }
 
+export interface SurfacePackage {
+  mode: string;
+  name: string;
+  kind: string;
+  source: string;
+}
+
 export type Theme = string;
 
 export interface Transcript {
@@ -504,6 +526,33 @@ export interface UIResponse {
   value?: string;
   confirmed?: boolean;
   cancelled?: boolean;
+}
+
+/** UpdatePreferences are the two update choices that live in updater.json. */
+export interface UpdatePreferences {
+  automaticChecks?: boolean;
+  automaticDownloads?: boolean;
+}
+
+/** UpdateStatus is the update state shown in Settings and the top bar. */
+export interface UpdateStatus {
+  current: string;
+  available?: string;
+  /** Ready reports that a new version is downloaded and waits for a restart. */
+  ready: boolean;
+  lastCheck?: string;
+  automaticChecks: boolean;
+  automaticDownloads: boolean;
+  /** Blocked reports that a run is active and the setting forbids updating. */
+  blocked: boolean;
+}
+
+/**
+ * UpdateStatusChanged is sent when the update state changes: a check finished,
+ * a download was staged, or the user changed an update preference.
+ */
+export interface UpdateStatusChanged {
+  status: UpdateStatus;
 }
 
 /** Workspace is a project the user can chat in. */
@@ -551,6 +600,16 @@ export const Desktop = {
   /** Diagnostics returns paths and versions for a support report. */
   diagnostics: bind<[], Diagnostics>("Desktop.Diagnostics", () => []),
   /**
+   * DownloadUpdate checks for a release and stages it, without restarting. The
+   * top-bar button applies it after a restart.
+   */
+  downloadUpdate: bind<[], UpdateStatus>("Desktop.DownloadUpdate", () => []),
+  /**
+   * MarkUpdateInstalled records an update the plugin installed in the
+   * background, so the top-bar button appears.
+   */
+  markUpdateInstalled: bind<[], void>("Desktop.MarkUpdateInstalled", () => []),
+  /**
    * Notify shows a native completion notification when the user enabled them.
    * id groups notifications by session; title and body are truncated by the
    * platform, but are bounded here so a long session name cannot bloat state.
@@ -565,6 +624,11 @@ export const Desktop = {
    * the project folder is gone, so a stale entry can always be cleared.
    */
   removeRecent: bind<[string], void>("Desktop.RemoveRecent", (path: string) => [path]),
+  /**
+   * RestartToUpdate quits and starts the app again into the staged update. The
+   * page forgets the last chat first when the user turned off resume.
+   */
+  restartToUpdate: bind<[], void>("Desktop.RestartToUpdate", () => []),
   /**
    * Reveal shows a path in the file manager. It never opens the file with its
    * default application, which could execute a script or app bundle.
@@ -581,6 +645,16 @@ export const Desktop = {
    * trust store is never written.
    */
   setTrust: bind<[string, string], Info>("Desktop.SetTrust", (workspace: string, decision: string) => [workspace, decision]),
+  /**
+   * SetUpdatePreferences writes the choices that the updater plugin keeps, and
+   * returns the state after the change.
+   */
+  setUpdatePreferences: bind<[UpdatePreferences], UpdateStatus>("Desktop.SetUpdatePreferences", (p: UpdatePreferences) => [p]),
+  /**
+   * UpdateStatus reads the updater state and the app settings. It is safe to
+   * call repeatedly; the page calls it when Settings opens and after a change.
+   */
+  updateStatus: bind<[], UpdateStatus>("Desktop.UpdateStatus", () => []),
   /** WorkspaceTrust reports whether project-local pi resources may load. */
   workspaceTrust: bind<[string], Info>("Desktop.WorkspaceTrust", (workspace: string) => [workspace]),
 } as const;
@@ -775,6 +849,8 @@ export const events = {
   menuCommand: event<MenuCommand>("menuCommand"),
   /** PiStatusEvent reports pi discovery results. */
   piStatusChanged: event<PiStatusChanged>("piStatusChanged"),
+  /** UpdateStatusEvent reports update state changes. */
+  updateStatusChanged: event<UpdateStatusChanged>("updateStatusChanged"),
   /** AgentEvent carries pi session events, coalesced deltas, and status changes. */
   agentEvent: event<Event>("agentEvent"),
   authOutput: event<Output>("authOutput"),

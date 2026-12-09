@@ -2,6 +2,7 @@ import * as Dialog from "@/components/ui/dialog-compat";
 import {
   Check,
   Clipboard,
+  Download,
   ExternalLink,
   FolderOpen,
   Info,
@@ -18,6 +19,7 @@ import { cn } from "../lib/cn";
 import { platformName } from "../lib/format";
 import { t as tr } from "../lib/i18n";
 import type { Bootstrap, Diagnostics, Palette, Theme } from "../lib/types";
+import type { SurfacePackage, UpdateStatus } from "../mygo";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DialogHeader, DialogOverlay, DialogSurface } from "./ui/dialog-shell";
 import { CheckboxField } from "./ui/checkbox";
@@ -29,6 +31,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 const CODE_FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const UI_SIZES = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+/** Automatic update intervals in minutes, with their labels. */
+const CHECK_INTERVALS: [number, string][] = [
+  [30, "30 min"],
+  [60, "1 h"],
+  [120, "2 h"],
+  [240, "4 h"],
+  [480, "8 h"],
+  [720, "12 h"],
+  [1440, "24 h"],
+];
 
 type SettingsSection = {
   id: string;
@@ -99,10 +111,34 @@ const SECTIONS: SettingsSection[] = [
     keywords: ["Sandbox", "sandbox-exec", "write boundary", "isolation"],
   },
   {
+    id: "computer",
+    group: "general",
+    label: "Computer control",
+    keywords: [
+      "Desktop",
+      "pi-computer-use",
+      "@amaster.ai/pi-computer-use",
+      "@nredd/pi-computer-use",
+      "screen",
+    ],
+  },
+  {
+    id: "browser",
+    group: "general",
+    label: "Browser control",
+    keywords: ["Browser", "pi-browser-use", "pi-browser-use-lite", "chrome", "CDP"],
+  },
+  {
     id: "updates",
     group: "general",
     label: "Updates",
-    keywords: ["GitHub Releases", "Check for updates…"],
+    keywords: [
+      "GitHub Releases",
+      "Check for updates…",
+      "Download update",
+      "Automatic checks",
+      "Check interval",
+    ],
   },
   {
     id: "diagnostics",
@@ -162,6 +198,28 @@ const GUARD_LINKS: Record<string, string> = {
   "pi-agent-sandbox": "https://github.com/anonx3247/pi-agent-sandbox",
   "pi-deltabox": "https://github.com/delta-box/deltabox-lite",
 };
+
+/** Package documentation for a detected computer or browser package. */
+const SURFACE_LINKS: Record<string, string> = {
+  "computer-amaster": "https://github.com/TGYD-helige/pi/tree/master/packages/pi-computer-use",
+  "computer-nredd": "https://github.com/nredd/pi-harness/tree/main/packages/computer-use",
+  "browser-amaster": "https://github.com/TGYD-helige/pi/tree/master/packages/pi-browser-use",
+  "browser-pi": "https://github.com/AndrewM-F/pi-browser-use",
+  "browser-lite":
+    "https://github.com/setwhite/pi-extensions/tree/main/packages/pi-browser-use-lite",
+};
+
+/** The known packages of one control surface, in display order. */
+const COMPUTER_PACKAGES = [
+  ["computer-amaster", "@amaster.ai/pi-computer-use"],
+  ["computer-nredd", "@nredd/pi-computer-use"],
+] as const;
+
+const BROWSER_PACKAGES = [
+  ["browser-amaster", "@amaster.ai/pi-browser-use"],
+  ["browser-pi", "pi-browser-use"],
+  ["browser-lite", "pi-browser-use-lite"],
+] as const;
 
 /** Package documentation for a detected goal extension. */
 const GOAL_LINKS: Record<string, string> = {
@@ -245,6 +303,75 @@ function SourceOption({
   );
 }
 
+/** One control surface: PiS's guard plus the known packages for it. */
+function SurfaceSection({
+  title,
+  description,
+  items,
+  installed,
+  guardActive,
+  guardNote,
+  warning,
+  docsHref,
+}: {
+  title: string;
+  description: string;
+  items: readonly (readonly [string, string])[];
+  installed: SurfacePackage[];
+  guardActive: boolean;
+  guardNote: string;
+  warning?: string;
+  docsHref: string;
+}) {
+  return (
+    <FormSection title={title} description={description}>
+      {warning ? (
+        <p className="mb-2 flex items-start gap-2 rounded-md border border-warning/25 bg-warning/5 px-2 py-1.5 text-micro leading-4 text-warning">
+          <TriangleAlert size={12} className="mt-px shrink-0" aria-hidden="true" />
+          <span>{warning}</span>
+        </p>
+      ) : null}
+      <SectionLabel>{tr("Active source")}</SectionLabel>
+      <div className="mt-1.5 flex flex-col gap-1.5">
+        <SourceOption
+          title={tr("PiS guard")}
+          badge={guardActive ? tr("Active") : tr("Off")}
+          selected={guardActive}
+          checkable={false}
+          note={guardNote}
+          href={docsHref}
+        />
+        {items.map(([mode, name]) => {
+          const pkg = installed.find((item) => item.mode === mode);
+          return (
+            <SourceOption
+              key={mode}
+              title={name}
+              badge={pkg ? tr("Installed") : tr("Not installed")}
+              selected={false}
+              checkable={false}
+              note={
+                pkg
+                  ? tr("Installed · {source}", { source: pkg.source })
+                  : tr(
+                      "Not installed. Install the package with pi, then reload the pi configuration.",
+                    )
+              }
+              href={SURFACE_LINKS[mode]}
+            />
+          );
+        })}
+      </div>
+      <p className="mt-2 flex items-start gap-2 text-micro leading-4 text-faint">
+        <Info size={12} className="mt-px shrink-0" aria-hidden="true" />
+        <span>
+          {tr("PiS cannot switch an installed package off. Removing a package needs pi remove.")}
+        </span>
+      </p>
+    </FormSection>
+  );
+}
+
 export function SettingsDialog({
   open,
   onOpenChange,
@@ -284,6 +411,8 @@ export function SettingsDialog({
   const [piMounted, setPiMounted] = useState(false);
   const [widgetConfirm, setWidgetConfirm] = useState(false);
   const [sandboxConfirm, setSandboxConfirm] = useState(false);
+  const [update, setUpdate] = useState<UpdateStatus | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const active = SECTIONS.find((entry) => entry.id === section) ?? SECTIONS[0]!;
@@ -342,6 +471,24 @@ export function SettingsDialog({
       alive = false;
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    api
+      .updateStatus()
+      .then((status) => {
+        if (alive) setUpdate(status);
+      })
+      .catch(() => {});
+    const off = api.onUpdateStatus((status) => {
+      if (alive) setUpdate(status);
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [open, section]);
 
   const savePath = async () => {
     setBusy(true);
@@ -1183,17 +1330,58 @@ export function SettingsDialog({
                       </FormSection>
                     ) : null}
 
+                    {section === "computer" ? (
+                      <SurfaceSection
+                        title={tr("Computer control")}
+                        description={tr(
+                          "Desktop control comes from an installed pi package. PiS adds no desktop tools of its own.",
+                        )}
+                        items={COMPUTER_PACKAGES}
+                        installed={boot.computer}
+                        guardActive={boot.guard.active}
+                        guardNote={tr(
+                          "Asks before a call that changes the desktop, and blocks one in Plan mode.",
+                        )}
+                        docsHref={`${docsBase}/guide/approvals`}
+                      />
+                    ) : null}
+
+                    {section === "browser" ? (
+                      <SurfaceSection
+                        title={tr("Browser control")}
+                        description={tr(
+                          "Browser control comes from an installed pi package. PiS adds no browser tools of its own.",
+                        )}
+                        items={BROWSER_PACKAGES}
+                        installed={boot.browser}
+                        guardActive={boot.guard.active}
+                        guardNote={tr(
+                          "Asks before a call that changes a browser, and blocks one in Plan mode.",
+                        )}
+                        warning={
+                          boot.browser.filter(
+                            (pkg) => pkg.mode === "browser-amaster" || pkg.mode === "browser-pi",
+                          ).length > 1
+                            ? tr(
+                                "These packages share the browser_ tool prefix. Use one at a time and remove the other with pi remove.",
+                              )
+                            : undefined
+                        }
+                        docsHref={`${docsBase}/guide/approvals`}
+                      />
+                    ) : null}
+
                     {section === "updates" ? (
                       <FormSection
                         title={tr("Updates")}
                         description={tr(
-                          "Updates come from GitHub Releases. PiS checks once a day in the background.",
+                          "Updates come from GitHub Releases. A downloaded update waits for a restart.",
                         )}
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            disabled={busy || updating}
+                            disabled={busy || updating || update?.blocked}
                             onClick={async () => {
                               setBusy(true);
                               setUpdating(true);
@@ -1211,7 +1399,172 @@ export function SettingsDialog({
                             <RefreshCw size={12} className={updating ? "animate-spin" : ""} />
                             {tr("Check for updates…")}
                           </button>
-                          <span className="text-micro text-faint">PiS {boot.appVersion}</span>
+                          <button
+                            type="button"
+                            disabled={busy || downloading || update?.ready || update?.blocked}
+                            onClick={async () => {
+                              setDownloading(true);
+                              try {
+                                const status = await api.downloadUpdate();
+                                if (status) setUpdate(status);
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : String(err));
+                              } finally {
+                                setDownloading(false);
+                              }
+                            }}
+                            className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg disabled:opacity-50"
+                          >
+                            <Download size={12} className={downloading ? "animate-pulse" : ""} />
+                            {tr("Download update")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void api.openExternal(
+                                "https://github.com/ModyQyW/pis/releases/latest",
+                              )
+                            }
+                            className="flex h-8 items-center gap-1.5 rounded-md border border-control px-3 text-label text-subtle hover:bg-surface-2 hover:text-fg"
+                          >
+                            <ExternalLink size={12} />
+                            {tr("Release page")}
+                          </button>
+                        </div>
+                        <p className="mt-1.5 text-micro leading-4 text-faint">
+                          {update?.ready
+                            ? tr("Version {version} is ready. Restart to apply it.", {
+                                version: update.available || "",
+                              })
+                            : update?.available
+                              ? tr("Version {version} is available.", {
+                                  version: update.available,
+                                })
+                              : tr("PiS {version} is installed.", {
+                                  version: update?.current ?? boot.appVersion,
+                                })}
+                        </p>
+                        {update?.blocked ? (
+                          <p className="mt-1 text-micro leading-4 text-warning">
+                            {tr("A chat is running. Stop it before you update.")}
+                          </p>
+                        ) : null}
+
+                        <div className="mt-3 flex flex-col gap-2">
+                          <CheckboxField
+                            checked={update?.automaticChecks ?? true}
+                            disabled={busy}
+                            onCheckedChange={async (checked) => {
+                              setBusy(true);
+                              try {
+                                const status = await api.setUpdatePreferences({
+                                  automaticChecks: checked,
+                                });
+                                if (status) setUpdate(status);
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : String(err));
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                            ariaLabel={tr("Check for updates automatically")}
+                          >
+                            <span>
+                              {tr("Check for updates automatically")}
+                              <span className="block text-micro text-faint">
+                                {tr("PiS checks in the background and shows the update window.")}
+                              </span>
+                            </span>
+                          </CheckboxField>
+                          <label className="flex items-center gap-2 text-label text-subtle">
+                            <span>{tr("Check every")}</span>
+                            <Select
+                              value={String(boot.settings.checkInterval)}
+                              options={CHECK_INTERVALS.map(([minutes, label]) => ({
+                                value: String(minutes),
+                                label: tr(label),
+                              }))}
+                              onValueChange={(value) =>
+                                void savePref({ checkInterval: Number(value) })
+                              }
+                              ariaLabel={tr("Check every")}
+                              disabled={busy || !(update?.automaticChecks ?? true)}
+                              className="w-28"
+                            />
+                            <span className="text-micro text-faint">
+                              {tr("Applies after a restart.")}
+                            </span>
+                          </label>
+                          <CheckboxField
+                            checked={update?.automaticDownloads ?? false}
+                            disabled={busy}
+                            onCheckedChange={async (checked) => {
+                              setBusy(true);
+                              try {
+                                const status = await api.setUpdatePreferences({
+                                  automaticDownloads: checked,
+                                });
+                                if (status) setUpdate(status);
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : String(err));
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                            ariaLabel={tr("Download updates automatically")}
+                          >
+                            <span>
+                              {tr("Download updates automatically")}
+                              <span className="block text-micro text-faint">
+                                {tr("The new version starts at the next launch.")}
+                              </span>
+                            </span>
+                          </CheckboxField>
+                          <CheckboxField
+                            checked={boot.settings.showUpdateButton}
+                            disabled={busy}
+                            onCheckedChange={(checked) =>
+                              void savePref({ showUpdateButton: checked })
+                            }
+                            ariaLabel={tr("Show a restart button in the top bar")}
+                          >
+                            <span>
+                              {tr("Show a restart button in the top bar")}
+                              <span className="block text-micro text-faint">
+                                {tr("The button appears when an update is ready.")}
+                              </span>
+                            </span>
+                          </CheckboxField>
+                          <CheckboxField
+                            checked={boot.settings.resumeAfterUpdate}
+                            disabled={busy}
+                            onCheckedChange={(checked) =>
+                              void savePref({ resumeAfterUpdate: checked })
+                            }
+                            ariaLabel={tr("Continue the chat after a restart")}
+                          >
+                            <span>
+                              {tr("Continue the chat after a restart")}
+                              <span className="block text-micro text-faint">
+                                {tr("PiS reopens the chat that was active before the restart.")}
+                              </span>
+                            </span>
+                          </CheckboxField>
+                          <CheckboxField
+                            checked={boot.settings.blockUpdateWhileRunning}
+                            disabled={busy}
+                            onCheckedChange={(checked) =>
+                              void savePref({ blockWhileRunning: checked })
+                            }
+                            ariaLabel={tr("Do not update while a chat is running")}
+                          >
+                            <span>
+                              {tr("Do not update while a chat is running")}
+                              <span className="block text-micro text-faint">
+                                {tr("PiS refuses to download or restart until the run stops.")}
+                              </span>
+                            </span>
+                          </CheckboxField>
                         </div>
                       </FormSection>
                     ) : null}
@@ -1274,6 +1627,7 @@ export function SettingsDialog({
                       onOpenMCP={onMCP}
                       onLogin={onLogin}
                       embedded
+                      onReload={onReload}
                       section={active.group === "pi" ? (active.id as PiConfigSection) : "defaults"}
                     />
                   </div>

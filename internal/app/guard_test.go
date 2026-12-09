@@ -55,3 +55,20 @@ func TestSetPreferencesRejectsUnsupportedSandbox(t *testing.T) {
 		t.Fatal("want an error without a sandbox")
 	}
 }
+
+// An unknown interval must not reach the updater, which would never check.
+func TestSetPreferencesRejectsUnknownCheckInterval(t *testing.T) {
+	store, err := settings.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := New(store, t.TempDir(), nil)
+	bad := 7
+	if err := svc.SetPreferences(Preferences{CheckInterval: &bad}); err == nil {
+		t.Fatal("want an error for an unknown interval")
+	}
+	good := settings.DefaultCheckInterval
+	if err := svc.SetPreferences(Preferences{CheckInterval: &good}); err != nil {
+		t.Fatal(err)
+	}
+}

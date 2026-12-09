@@ -1,11 +1,6 @@
 package guard
 
-import (
-	"encoding/json"
-	"os"
-	"path/filepath"
-	"strings"
-)
+import "strings"
 
 // GoalMode names one goal implementation. PiS has a built-in standing goal;
 // an installed package can replace the Goal button. One runs at a time, and
@@ -54,44 +49,11 @@ func GoalPackages(agentDir, workspace string, trusted bool) []GoalPackage {
 		seen[mode] = true
 		out = append(out, GoalPackage{Mode: mode, Source: source})
 	}
-
-	settings := []string{filepath.Join(agentDir, "settings.json")}
-	if workspace != "" && trusted {
-		settings = append(settings, filepath.Join(workspace, ".pi", "settings.json"))
+	for _, source := range configuredSources(agentDir, workspace, trusted) {
+		add(source)
 	}
-	for _, path := range settings {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		var cfg struct {
-			Packages []any `json:"packages"`
-		}
-		if json.Unmarshal(data, &cfg) != nil {
-			continue
-		}
-		for _, raw := range cfg.Packages {
-			switch v := raw.(type) {
-			case string:
-				add(v)
-			case map[string]any:
-				if s, ok := v["source"].(string); ok {
-					add(s)
-				}
-			}
-		}
-	}
-
-	roots := []string{filepath.Join(agentDir, "npm", "node_modules")}
-	if workspace != "" && trusted {
-		roots = append(roots, filepath.Join(workspace, ".pi", "npm", "node_modules"))
-	}
-	for _, root := range roots {
-		for _, rel := range []string{"pi-goal-x", "pi-codex-goal"} {
-			if _, err := os.Stat(filepath.Join(root, rel, "package.json")); err == nil {
-				add(rel)
-			}
-		}
+	for _, source := range installedSources(agentDir, workspace, trusted, []string{"pi-goal-x", "pi-codex-goal"}) {
+		add(source)
 	}
 	return out
 }

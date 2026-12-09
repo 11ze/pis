@@ -17,7 +17,7 @@ interface ToolResult {
   terminate?: boolean;
 }
 
-async function loadBridge(policy = "smart") {
+async function loadBridge(policy = "smart", initialTools = ["bash", "read", "plan_mode_complete"]) {
   process.env.PIS_GUARD = policy;
   process.env.PIS_WORKSPACE = "/tmp";
   const handlers = new Map<string, Handler>();
@@ -35,7 +35,7 @@ async function loadBridge(policy = "smart") {
     on(name: string, handler: Handler) {
       handlers.set(name, handler);
     },
-    getActiveTools: () => ["bash", "read", "plan_mode_complete"],
+    getActiveTools: () => initialTools,
     setActiveTools: (tools: string[]) => activeTools.splice(0, activeTools.length, ...tools),
     appendEntry() {},
   };
@@ -143,6 +143,24 @@ describe("bridge plan and path rules", () => {
       );
       expect(result?.block).toBe(true);
     }
+  });
+
+  it("keeps read-only surface tools active in plan mode", async () => {
+    const { activeTools, commands } = await loadBridge("off", [
+      "bash",
+      "browser_list_pages",
+      "browser_click",
+      "observe_ui",
+      "act_ui",
+    ]);
+    await commands.get("pis-plan")!(
+      "on",
+      context(() => {}),
+    );
+    expect(activeTools).toContain("browser_list_pages");
+    expect(activeTools).toContain("observe_ui");
+    expect(activeTools).not.toContain("browser_click");
+    expect(activeTools).not.toContain("act_ui");
   });
 
   it("keeps the completion tool active in plan mode", async () => {
@@ -379,5 +397,49 @@ describe("bridge goal", () => {
     };
     handlers.get("session_start")!({}, ctx);
     expect(statuses.get("pis:goal")).toBe("Restore me");
+  });
+});
+
+describe("bridge desktop and browser surfaces", () => {
+  it("blocks mutating surface tools in plan mode and keeps observations", async () => {
+    const { handlers, commands } = await loadBridge("off");
+    const ctx = context(() => {});
+    await commands.get("pis-plan")!("on", ctx);
+    for (const toolName of ["browser_click", "chrome_act", "act_ui", "computer_use_launch_app"]) {
+      const result = await handlers.get("tool_call")!({ toolName, input: {} }, ctx);
+      expect(result?.block).toBe(true);
+      expect(result.reason).toContain("Plan mode");
+    }
+    for (const toolName of [
+      "browser_list_pages",
+      "chrome_see",
+      "observe_ui",
+      "computer_use_get_window_state",
+    ]) {
+      const result = await handlers.get("tool_call")!({ toolName, input: {} }, ctx);
+      expect(result?.block).toBeUndefined();
+    }
+  });
+
+  it("asks before a surface tool changes the desktop or a browser", async () => {
+    const { handlers } = await loadBridge("smart");
+    let prompt = "";
+    const ctx = context((title) => {
+      prompt = title;
+    });
+    const result = await handlers.get("tool_call")!(
+      { toolName: "browser_navigate", input: { url: "https://example.com" } },
+      ctx,
+    );
+    expect(prompt).toContain("desktop or a browser");
+    expect(result).toEqual({ block: true, reason: "Denied by the user." });
+
+    prompt = "";
+    const read = await handlers.get("tool_call")!(
+      { toolName: "browser_list_pages", input: {} },
+      ctx,
+    );
+    expect(read?.block).toBeUndefined();
+    expect(prompt).toBe("");
   });
 });

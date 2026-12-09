@@ -19,3 +19,12 @@ type PiStatusChanged struct {
 
 // PiStatusEvent reports pi discovery results.
 var PiStatusEvent = mygo.NewEvent[PiStatusChanged]("piStatusChanged")
+
+// UpdateStatusChanged is sent when the update state changes: a check finished,
+// a download was staged, or the user changed an update preference.
+type UpdateStatusChanged struct {
+	Status UpdateStatus `json:"status"`
+}
+
+// UpdateStatusEvent reports update state changes.
+var UpdateStatusEvent = mygo.NewEvent[UpdateStatusChanged]("updateStatusChanged")

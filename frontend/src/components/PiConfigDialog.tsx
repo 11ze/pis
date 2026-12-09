@@ -18,6 +18,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -103,6 +104,7 @@ export function PiConfigPanel({
   onLogin,
   embedded = false,
   onClose,
+  onReload,
   section,
 }: {
   workspace?: string;
@@ -112,6 +114,7 @@ export function PiConfigPanel({
   onLogin?: () => void;
   embedded?: boolean;
   onClose?: () => void;
+  onReload?: () => void;
   section?: PiConfigSection;
 }) {
   const [snapshot, setSnapshot] = useState<PiConfigSnapshot | null>(null);
@@ -424,63 +427,55 @@ export function PiConfigPanel({
           </div>
         ) : (
           <>
-            {show("defaults") ? (
-              <>
-                <div className="mb-5 rounded-lg border border-border bg-canvas px-3 py-2">
-                  <div className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 break-all font-mono text-micro text-subtle">
-                      {snapshot.agentDir}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        modelsCache = null;
-                        void load();
-                        void loadModels(true);
-                      }}
-                      disabled={loading || modelsLoading}
-                      aria-label={t("Refresh pi configuration")}
-                      className="flex shrink-0 items-center gap-1 text-micro text-subtle hover:text-fg disabled:opacity-40"
-                    >
-                      <RefreshCw
-                        size={11}
-                        className={loading || modelsLoading ? "animate-spin" : ""}
-                      />
-                      {t("Refresh")}
-                    </button>
-                    <Tooltip>
-                      <TooltipTrigger
-                        onClick={() => void api.reveal(snapshot.agentDir).catch(() => {})}
-                        aria-label={t("Reveal pi config folder")}
-                        className="flex size-6 shrink-0 items-center justify-center rounded-md text-faint hover:bg-surface-2 hover:text-fg"
-                      >
-                        <FolderOpen size={11} />
-                      </TooltipTrigger>
-                      <TooltipContent>{t("Reveal pi config folder")}</TooltipContent>
-                    </Tooltip>
-                  </div>
-                  <p className="mt-1 text-micro leading-4 text-faint">
-                    {t("PiS writes these files directly and does not copy them.")}
-                  </p>
-                  <div className="mt-1 space-y-0.5 font-mono text-micro text-faint">
-                    <div className="truncate">{snapshot.agentDir}/settings.json</div>
-                    <div className="truncate">{snapshot.agentDir}/models.json</div>
-                    <div className="truncate">{snapshot.agentDir}/mcp.json</div>
-                    {workspace ? (
-                      <div className="truncate">{workspace}/.pi/settings.json</div>
-                    ) : null}
-                    {workspace ? <div className="truncate">{workspace}/.pi/mcp.json</div> : null}
-                  </div>
-                </div>
+            <div className="mb-5 rounded-lg border border-border bg-canvas px-3 py-2">
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 break-all font-mono text-micro text-subtle">
+                  {snapshot.agentDir}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    modelsCache = null;
+                    void load();
+                    void loadModels(true);
+                    onReload?.();
+                  }}
+                  disabled={loading || modelsLoading}
+                  aria-label={t("Reload pi configuration")}
+                  className="flex shrink-0 items-center gap-1 text-micro text-subtle hover:text-fg disabled:opacity-40"
+                >
+                  <RefreshCw size={11} className={loading || modelsLoading ? "animate-spin" : ""} />
+                  {t("Refresh")}
+                </button>
+                <Tooltip>
+                  <TooltipTrigger
+                    onClick={() => void api.reveal(snapshot.agentDir).catch(() => {})}
+                    aria-label={t("Reveal pi config folder")}
+                    className="flex size-6 shrink-0 items-center justify-center rounded-md text-faint hover:bg-surface-2 hover:text-fg"
+                  >
+                    <FolderOpen size={11} />
+                  </TooltipTrigger>
+                  <TooltipContent>{t("Reveal pi config folder")}</TooltipContent>
+                </Tooltip>
+              </div>
+              <p className="mt-1 text-micro leading-4 text-faint">
+                {t("PiS writes these files directly and does not copy them.")}
+              </p>
+              <div className="mt-1 space-y-0.5 font-mono text-micro text-faint">
+                <div className="truncate">{snapshot.agentDir}/settings.json</div>
+                <div className="truncate">{snapshot.agentDir}/models.json</div>
+                <div className="truncate">{snapshot.agentDir}/mcp.json</div>
+                {workspace ? <div className="truncate">{workspace}/.pi/settings.json</div> : null}
+                {workspace ? <div className="truncate">{workspace}/.pi/mcp.json</div> : null}
+              </div>
+            </div>
 
-                {snapshot.warnings?.length ? (
-                  <ul className="mb-5 space-y-1 rounded-lg border border-warning/25 bg-warning/5 px-3 py-2 text-micro leading-4 text-warning">
-                    {snapshot.warnings.map((warning) => (
-                      <li key={warning}>{warning}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </>
+            {snapshot.warnings?.length ? (
+              <ul className="mb-5 space-y-1 rounded-lg border border-warning/25 bg-warning/5 px-3 py-2 text-micro leading-4 text-warning">
+                {snapshot.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
             ) : null}
 
             {show("defaults") ? (
@@ -744,6 +739,14 @@ export function PiConfigPanel({
               <FormSection
                 divided={!section}
                 title={t("Skills")}
+                titleInfo={
+                  <InfoTip
+                    label={t("About skills")}
+                    text={t(
+                      "A skill is a set of instructions pi loads when a task needs it. Each skill owns a folder with a SKILL.md file.",
+                    )}
+                  />
+                }
                 description={t(
                   "Skills pi discovers in its folders and the paths configured in settings.json.",
                 )}
@@ -790,6 +793,7 @@ export function PiConfigPanel({
                     busy={busy}
                     onRemove={(path, label) => setRemovingPath({ kind: "skills", path, label })}
                     empty={skillQuery.trim() ? t("No skills match.") : t("No skills found.")}
+                    iconTip={t("A skill is instructions pi loads on demand.")}
                   />
                 </div>
               </FormSection>
@@ -996,6 +1000,7 @@ export function PiConfigDialog({
   onConfirmed,
   onOpenMCP,
   onLogin,
+  onReload,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -1004,6 +1009,7 @@ export function PiConfigDialog({
   onConfirmed: (hash: string) => void;
   onOpenMCP?: () => void;
   onLogin?: () => void;
+  onReload?: () => void;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -1024,6 +1030,7 @@ export function PiConfigDialog({
             onConfirmed={onConfirmed}
             onOpenMCP={onOpenMCP}
             onLogin={onLogin}
+            onReload={onReload}
             onClose={() => onOpenChange(false)}
           />
         </DialogSurface>
@@ -1251,11 +1258,13 @@ function ResourceList({
   busy,
   onRemove,
   empty,
+  iconTip,
 }: {
   items: Resource[];
   busy: boolean;
   onRemove: (path: string, label: string) => void;
   empty: string;
+  iconTip?: string;
 }) {
   if (items.length === 0) {
     return <p className="text-label text-faint">{empty}</p>;
@@ -1269,6 +1278,17 @@ function ResourceList({
         >
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
+              {iconTip ? (
+                <Tooltip>
+                  <TooltipTrigger
+                    aria-label={iconTip}
+                    className="flex size-4 shrink-0 items-center justify-center rounded-sm text-faint"
+                  >
+                    <Sparkles size={11} />
+                  </TooltipTrigger>
+                  <TooltipContent>{iconTip}</TooltipContent>
+                </Tooltip>
+              ) : null}
               <span className="text-label font-medium">{item.name}</span>
               <SourceBadge source={item.source} />
               {item.project && item.source !== "project" ? <SourceBadge source="project" /> : null}

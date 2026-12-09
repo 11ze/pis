@@ -35,6 +35,8 @@ import {
   type Summary,
   type Transcript,
   type UIResponse,
+  type UpdatePreferences,
+  type UpdateStatus,
   type Workspace,
   type Worktree,
 } from "../mygo";
@@ -123,6 +125,22 @@ export const api = {
     if (!insideShell) return;
     await Desktop.checkUpdates();
   },
+  async updateStatus(): Promise<UpdateStatus | null> {
+    if (!insideShell) return (await loadMock()).mockUpdateStatus();
+    return Desktop.updateStatus();
+  },
+  async downloadUpdate(): Promise<UpdateStatus | null> {
+    if (!insideShell) return (await loadMock()).mockDownloadUpdate();
+    return Desktop.downloadUpdate();
+  },
+  async restartToUpdate(): Promise<void> {
+    if (!insideShell) return;
+    await Desktop.restartToUpdate();
+  },
+  async setUpdatePreferences(p: UpdatePreferences): Promise<UpdateStatus | null> {
+    if (!insideShell) return (await loadMock()).setMockUpdatePreferences(p);
+    return Desktop.setUpdatePreferences(p);
+  },
   async diagnostics(): Promise<Diagnostics | null> {
     if (!insideShell) return null;
     return Desktop.diagnostics();
@@ -142,6 +160,10 @@ export const api = {
   onPiStatus(listener: (status: PiStatus) => void): () => void {
     if (!insideShell) return () => {};
     return events.piStatusChanged.on((p) => listener(p.status));
+  },
+  onUpdateStatus(listener: (status: UpdateStatus) => void): () => void {
+    if (!insideShell) return () => {};
+    return events.updateStatusChanged.on((p) => listener(p.status));
   },
   async listSessions(workspace: string, limit = 50): Promise<Summary[]> {
     if (!insideShell && MOCK) return [(await loadMock()).mockSummary()];

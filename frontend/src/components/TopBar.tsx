@@ -1,4 +1,4 @@
-import { ChevronRight, Command, PanelLeft, PanelRight, Search } from "lucide-react";
+import { ChevronRight, Command, PanelLeft, PanelRight, RefreshCw, Search } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "../lib/cn";
@@ -31,6 +31,8 @@ export function TopBar({
   rightOpen,
   sidebarOpen,
   preview,
+  updateReady,
+  onRestartUpdate,
   sessionActions,
   onPalette,
   onToggleRight,
@@ -42,6 +44,8 @@ export function TopBar({
   rightOpen: boolean;
   sidebarOpen: boolean;
   preview?: boolean;
+  updateReady?: boolean;
+  onRestartUpdate?: () => void;
   sessionActions?: ReactNode;
   onPalette: () => void;
   onToggleRight: () => void;
@@ -82,6 +86,20 @@ export function TopBar({
         <StatusPill tone={stateTone[state]} className="mr-1">
           {t(stateLabel[state])}
         </StatusPill>
+
+        {updateReady ? (
+          <Tooltip>
+            <TooltipTrigger
+              onClick={onRestartUpdate}
+              aria-label={t("Restart to update")}
+              className="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-brand/40 bg-brand-soft px-2 text-label text-brand-ink transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            >
+              <RefreshCw size={12} />
+              <span className="hidden whitespace-nowrap sm:inline">{t("Restart to update")}</span>
+            </TooltipTrigger>
+            <TooltipContent>{t("Restart and apply the downloaded update")}</TooltipContent>
+          </Tooltip>
+        ) : null}
 
         {sessionActions}
         <button

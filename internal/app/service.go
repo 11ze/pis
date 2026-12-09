@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
 
 	"pis/internal/agent"
 	"pis/internal/guard"
@@ -58,6 +57,11 @@ type Bootstrap struct {
 	Guard      GuardStatus       `json:"guard"`
 	Plan       PlanStatus        `json:"plan"`
 	Goal       GoalStatus        `json:"goal"`
+	// Computer and Browser list the detected desktop-control and
+	// browser-control packages. PiS has no tools of its own for either; it
+	// gates their tools in plan mode and smart approvals.
+	Computer []guard.SurfacePackage `json:"computer"`
+	Browser  []guard.SurfacePackage `json:"browser"`
 	// Locale is the interface language resolved from the setting: "en" or
 	// "zh". "auto" follows the system language at launch and stays with it
 	// until the next reload, so a running page never switches under the user.
@@ -112,6 +116,14 @@ type Service struct {
 	mu        sync.Mutex
 	pi        PiStatus
 	piStarted bool
+
+	// updateMu guards the update download state. The updater plugin keeps its
+	// own preferences in updater.json; these fields only describe the
+	// download that this window started.
+	updateMu      sync.Mutex
+	updateReady   bool
+	updateVersion string
+	updateBusy    bool
 }
 
 // New creates the app service. dir is the user data directory. mgr may be nil
@@ -126,6 +138,7 @@ func (s *Service) Bootstrap() Bootstrap {
 	cfg := s.store.Snapshot()
 	cfg.LastWorkspace = canonicalPath(cfg.LastWorkspace)
 	s.startPiDiscovery()
+	computer, browser := guard.Surfaces(sessions.AgentDir(), cfg.LastWorkspace, cfg.Trust[cfg.LastWorkspace] == settings.TrustTrusted)
 	return Bootstrap{
 		AppName:    mygo.App.Name(),
 		AppVersion: mygo.App.Version(),
@@ -138,6 +151,8 @@ func (s *Service) Bootstrap() Bootstrap {
 		Guard:      s.guardStatus(cfg),
 		Plan:       s.planStatus(cfg),
 		Goal:       s.goalStatus(cfg),
+		Computer:   computer,
+		Browser:    browser,
 		Locale:     ResolveLocale(cfg.Language),
 	}
 }
@@ -236,12 +251,6 @@ func (s *Service) CheckPi() PiStatus {
 	st := piinfo.Discover(context.Background(), cfg.PiPath)
 	s.setPi(st)
 	return s.piStatus()
-}
-
-// CheckUpdates opens the update window and checks for a new release, as the
-// menu item and the Settings button do.
-func (s *Service) CheckUpdates() {
-	updater.CheckForUpdates()
 }
 
 // SetPiPath stores an explicit executable and rechecks it.
@@ -380,6 +389,11 @@ type Preferences struct {
 	PlanMode      *string `json:"planMode,omitempty"`
 	GoalMode      *string `json:"goalMode,omitempty"`
 	Sandbox       *bool   `json:"sandbox,omitempty"`
+	CheckInterval *int    `json:"checkInterval,omitempty"`
+
+	ShowUpdateButton  *bool `json:"showUpdateButton,omitempty"`
+	ResumeAfterUpdate *bool `json:"resumeAfterUpdate,omitempty"`
+	BlockWhileRunning *bool `json:"blockWhileRunning,omitempty"`
 }
 
 // SetPreferences applies non-nil preference fields.
@@ -449,6 +463,21 @@ func (s *Service) SetPreferences(p Preferences) error {
 				return fmt.Errorf("unknown goal mode %q", mode)
 			}
 			c.GoalMode = mode
+		}
+		if p.CheckInterval != nil {
+			if !settings.ValidCheckInterval(*p.CheckInterval) {
+				return fmt.Errorf("unknown update interval %d", *p.CheckInterval)
+			}
+			c.CheckInterval = *p.CheckInterval
+		}
+		if p.ShowUpdateButton != nil {
+			c.ShowUpdateButton = *p.ShowUpdateButton
+		}
+		if p.ResumeAfterUpdate != nil {
+			c.ResumeAfterUpdate = *p.ResumeAfterUpdate
+		}
+		if p.BlockWhileRunning != nil {
+			c.BlockUpdateWhileRunning = *p.BlockWhileRunning
 		}
 		return nil
 	})

@@ -522,7 +522,6 @@ const zh: Record<string, string> = {
   "These controls read and write pi's own settings. The file paths are shown below.":
     "这些控件读取并写入 pi 自己的设置。文件路径显示在下方。",
   "Pi configuration": "pi 配置",
-  "Refresh pi configuration": "刷新 pi 配置",
   "Reveal pi config folder": "在文件管理器中显示 pi 配置文件夹",
   "PiS writes these files directly and does not copy them.": "PiS 直接写入这些文件，不复制它们。",
   "Close pi configuration": "关闭 pi 配置",
@@ -658,6 +657,58 @@ const zh: Record<string, string> = {
   "Clear search": "清除搜索",
   "No settings match": "没有匹配的设置",
   Delete: "删除",
+  "Active source": "当前来源",
+  "PiS guard": "PiS 防护",
+  "PiS cannot switch an installed package off. Removing a package needs pi remove.":
+    "PiS 无法关闭已安装的包。移除包需要使用 pi remove。",
+  "Computer control": "电脑控制",
+  "Browser control": "浏览器控制",
+  "Download update": "下载更新",
+  "Release page": "发布页面",
+  "Version {version} is ready. Restart to apply it.": "版本 {version} 已就绪，重启后应用。",
+  "Version {version} is available.": "版本 {version} 可用。",
+  "PiS {version} is installed.": "已安装 PiS {version}。",
+  "A chat is running. Stop it before you update.": "对话正在运行，请先停止再更新。",
+  "Check for updates automatically": "自动检查更新",
+  "PiS checks in the background and shows the update window.": "PiS 在后台检查，并显示更新窗口。",
+  "Check every": "检查间隔",
+  "Applies after a restart.": "重启后生效。",
+  "Download updates automatically": "自动下载更新",
+  "The new version starts at the next launch.": "新版本在下次启动时运行。",
+  "Show a restart button in the top bar": "在顶部显示重启按钮",
+  "The button appears when an update is ready.": "更新就绪时显示此按钮。",
+  "Continue the chat after a restart": "重启后继续对话",
+  "PiS reopens the chat that was active before the restart.": "PiS 重新打开重启前的对话。",
+  "Do not update while a chat is running": "对话进行时不允许更新",
+  "PiS refuses to download or restart until the run stops.": "运行结束前，PiS 不会下载或重启。",
+  "Restart to update": "重启并更新",
+  "Restart and apply the downloaded update": "重启并应用已下载的更新",
+  "Reload pi configuration": "重新加载 pi 配置",
+  "About skills": "关于技能",
+  "A skill is instructions pi loads on demand.": "技能是 pi 按需加载的说明。",
+  "Not installed. Install the package with pi, then reload the pi configuration.":
+    "未安装。请用 pi 安装此包，然后重新加载 pi 配置。",
+  "Desktop control comes from an installed pi package. PiS adds no desktop tools of its own.":
+    "电脑控制来自已安装的 pi 包。PiS 不提供自己的电脑控制工具。",
+  "Asks before a call that changes the desktop, and blocks one in Plan mode.":
+    "更改桌面时会先询问，在计划模式下则会阻止。",
+  "Browser control comes from an installed pi package. PiS adds no browser tools of its own.":
+    "浏览器控制来自已安装的 pi 包。PiS 不提供自己的浏览器工具。",
+  "Asks before a call that changes a browser, and blocks one in Plan mode.":
+    "更改浏览器时会先询问，在计划模式下则会阻止。",
+  "These packages share the browser_ tool prefix. Use one at a time and remove the other with pi remove.":
+    "这些包共用 browser_ 工具前缀。请一次只使用一个，并用 pi remove 移除另一个。",
+  "Updates come from GitHub Releases. A downloaded update waits for a restart.":
+    "更新来自 GitHub Releases。下载的更新会在重启后应用。",
+  "A skill is a set of instructions pi loads when a task needs it. Each skill owns a folder with a SKILL.md file.":
+    "技能是 pi 在任务需要时加载的一组说明。每个技能都有自己的文件夹和 SKILL.md 文件。",
+  "30 min": "30 分钟",
+  "1 h": "1 小时",
+  "2 h": "2 小时",
+  "4 h": "4 小时",
+  "8 h": "8 小时",
+  "12 h": "12 小时",
+  "24 h": "24 小时",
 };
 
 let locale: Locale = "en";

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
@@ -29,7 +30,6 @@ import (
 
 func main() {
 	mygo.App.SetName("PiS")
-	mygo.Use(updater.Plugin)
 
 	dataDir, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
@@ -41,9 +41,13 @@ func main() {
 		// A corrupt settings file must not prevent the app from opening.
 		log.Printf("pis: %v (using defaults)", err)
 	}
+	cfg := store.Snapshot()
+	// The updater plugin fixes its interval when it starts, so a changed
+	// interval applies at the next launch.
+	mygo.Use(updater.New(updater.Options{Interval: time.Duration(cfg.CheckInterval) * time.Minute}))
 
-	app.ApplyTheme(store.Snapshot().Theme)
-	app.ApplyLanguage(store.Snapshot().Language)
+	app.ApplyTheme(cfg.Theme)
+	app.ApplyLanguage(cfg.Language)
 	mgr := agent.NewManager(func(ev agent.Event) { AgentEvent.Broadcast(ev) })
 	if bridgePath, err := bridge.Ensure(dataDir); err == nil {
 		mgr.SetBridgePath(bridgePath)
@@ -62,6 +66,8 @@ func main() {
 	mgr.SetSandbox(store.Snapshot().Sandbox)
 	sandbox.Sweep()
 	svc := app.New(store, dataDir, mgr)
+	// A background download reports through the same top-bar button.
+	updater.OnInstalled(svc.MarkUpdateInstalled)
 	if mygo.IsDev() {
 		if open := os.Getenv("PIS_OPEN"); open != "" {
 			if _, err := svc.OpenProject(open); err != nil {

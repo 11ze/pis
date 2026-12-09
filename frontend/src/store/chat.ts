@@ -101,7 +101,8 @@ type Store = {
 const now = () => Date.now();
 
 const DRAFT_PREFIX = "pis:draft:";
-const LAST_SESSION = "pis:last-session";
+/** LAST_SESSION_KEY is the chat the app reopened at the next launch. */
+export const LAST_SESSION_KEY = "pis:last-session";
 
 // Session ids are unique per pi process. Once a session is closed, late
 // events are dropped instead of piling up in `orphan`.
@@ -248,7 +249,7 @@ export const useChat = create<Store>((set, get) => ({
         };
         next[info.id] = session;
         try {
-          if (session.path) localStorage.setItem(LAST_SESSION, session.path);
+          if (session.path) localStorage.setItem(LAST_SESSION_KEY, session.path);
         } catch {
           // ignore
         }
@@ -395,7 +396,7 @@ export const useChat = create<Store>((set, get) => ({
       if (!cur) return state;
       try {
         localStorage.removeItem(draftKey(cur));
-        localStorage.setItem(LAST_SESSION, cur.path ?? "");
+        localStorage.setItem(LAST_SESSION_KEY, cur.path ?? "");
       } catch {
         // ignore storage failures
       }

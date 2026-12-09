@@ -199,3 +199,37 @@ func TestPaletteDefaultsMigratesAndValidates(t *testing.T) {
 		t.Fatalf("invalid palette = %q, want amber", got)
 	}
 }
+
+// An older file must not keep a zero interval or a disabled safety switch
+// that the user never chose.
+func TestUpdateDefaultsForOldFile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"version":4,"checkInterval":30}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := store.Snapshot()
+	if cfg.CheckInterval != DefaultCheckInterval {
+		t.Fatalf("interval = %d, want %d", cfg.CheckInterval, DefaultCheckInterval)
+	}
+	if !cfg.ShowUpdateButton || !cfg.ResumeAfterUpdate || !cfg.BlockUpdateWhileRunning {
+		t.Fatalf("update switches lost: %+v", cfg)
+	}
+}
+
+func TestCheckIntervalFallsBackWhenUnknown(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(`{"version":5,"checkInterval":7}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := store.Snapshot().CheckInterval; got != DefaultCheckInterval {
+		t.Fatalf("interval = %d, want the default", got)
+	}
+}

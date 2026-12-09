@@ -21,6 +21,19 @@ const GOAL_STATUS = "pis:goal";
 const GUARD_STATUS = "pis:guard";
 const COMPLETE_TOOL = "plan_mode_complete";
 
+// Desktop and browser control come from installed packages, not from PiS.
+// The names below are the tool surfaces of the known packages; PiS gates
+// their mutating calls so plan mode stays read-only and smart approvals ask
+// before a screen or browser changes.
+const SURFACE_TOOL =
+  /^(computer_use_|browser_|chrome_)|^(find_roots|observe_ui|search_ui|expand_ui|inspect_ui|read_text|wait_for|act_ui|desktop_screenshot|desktop_input|launch_browser|navigate_browser|evaluate_browser)$/;
+const SURFACE_READ_ONLY =
+  /^(find_roots|observe_ui|search_ui|expand_ui|inspect_ui|read_text|wait_for|chrome_see|chrome_vision|computer_use_verify_state|computer_use_check_for_update)$|^(computer_use_(list|get)_|browser_(list|get)_|browser_(status|doctor|take_snapshot|take_screenshot|wait_for|analyze_screenshot)$)/;
+
+const isSurfaceTool = (name: string) => SURFACE_TOOL.test(name);
+
+const isReadOnlySurfaceTool = (name: string) => SURFACE_READ_ONLY.test(name);
+
 const READ_ONLY_TOOLS = new Set([
   COMPLETE_TOOL,
   "read",
@@ -495,7 +508,9 @@ export default function (pi: ExtensionAPI) {
     }
     if (on) {
       savedTools = pi.getActiveTools() ?? [];
-      const next = savedTools.filter((name) => READ_ONLY_TOOLS.has(name));
+      const next = savedTools.filter(
+        (name) => READ_ONLY_TOOLS.has(name) || (isSurfaceTool(name) && isReadOnlySurfaceTool(name)),
+      );
       pi.setActiveTools(next);
       plan = true;
       ctx.ui.setStatus(PLAN_STATUS, "plan");
@@ -653,6 +668,11 @@ export default function (pi: ExtensionAPI) {
         }
       } else if (name === COMPLETE_TOOL) {
         return;
+      } else if (isSurfaceTool(name) && !isReadOnlySurfaceTool(name)) {
+        return {
+          block: true,
+          reason: `Plan mode: ${name} can change the desktop or a browser. Observe only, or turn plan mode off.`,
+        };
       }
     }
 
@@ -668,6 +688,8 @@ export default function (pi: ExtensionAPI) {
         reason = bashRisk(typeof input.command === "string" ? input.command : "");
       } else if (name === "edit" || name === "write" || name === "multi_edit") {
         reason = pathRisk(typeof input.path === "string" ? input.path : "");
+      } else if (isSurfaceTool(name)) {
+        if (!isReadOnlySurfaceTool(name)) reason = "tool can change the desktop or a browser";
       } else if (!["read", "grep", "find", "ls", "todo", "ask_user_question"].includes(name)) {
         if (/delete|remove|write|edit|exec|deploy|publish|shell|bash/i.test(name)) {
           reason = "tool may modify the environment";

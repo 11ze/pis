@@ -1,11 +1,6 @@
 package guard
 
-import (
-	"encoding/json"
-	"os"
-	"path/filepath"
-	"strings"
-)
+import "strings"
 
 // PlanMode names one way to plan. PiS has a built-in plan mode; an installed
 // package can replace it. Only one runs at a time.
@@ -53,49 +48,12 @@ func PlanPackages(agentDir, workspace string, trusted bool) []PlanPackage {
 		seen[mode] = true
 		out = append(out, PlanPackage{Mode: mode, Source: source})
 	}
-
-	settings := []string{filepath.Join(agentDir, "settings.json")}
-	if workspace != "" && trusted {
-		settings = append(settings, filepath.Join(workspace, ".pi", "settings.json"))
+	for _, source := range configuredSources(agentDir, workspace, trusted) {
+		add(source)
 	}
-	for _, path := range settings {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		var cfg struct {
-			Packages []any `json:"packages"`
-		}
-		if json.Unmarshal(data, &cfg) != nil {
-			continue
-		}
-		for _, raw := range cfg.Packages {
-			switch v := raw.(type) {
-			case string:
-				add(v)
-			case map[string]any:
-				if s, ok := v["source"].(string); ok {
-					add(s)
-				}
-			}
-		}
-	}
-
-	roots := []string{filepath.Join(agentDir, "npm", "node_modules")}
-	if workspace != "" && trusted {
-		// pi installs project packages under <workspace>/.pi/npm/node_modules.
-		roots = append(roots, filepath.Join(workspace, ".pi", "npm", "node_modules"))
-	}
-	for _, root := range roots {
-		for _, rel := range []string{
-			"pi-plan-mode",
-			"@narumitw/pi-plan-mode",
-			"@plannotator/pi-extension",
-		} {
-			if _, err := os.Stat(filepath.Join(root, rel, "package.json")); err == nil {
-				add(rel)
-			}
-		}
+	rels := []string{"pi-plan-mode", "@narumitw/pi-plan-mode", "@plannotator/pi-extension"}
+	for _, source := range installedSources(agentDir, workspace, trusted, rels) {
+		add(source)
 	}
 	return out
 }

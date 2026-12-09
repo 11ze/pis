@@ -54,7 +54,7 @@ import { api, insideShell } from "../lib/api";
 import { setLocale, t } from "../lib/i18n";
 import { buildTranscript } from "../lib/transcript";
 import type { Info as TrustInfo, Summary } from "../mygo";
-import { useChat } from "../store/chat";
+import { LAST_SESSION_KEY, useChat } from "../store/chat";
 import {
   paletteOf,
   type Bootstrap,
@@ -85,6 +85,7 @@ export function App() {
   const [mcpOpen, setMCPOpen] = useState(false);
   const [piConfigOpen, setPiConfigOpen] = useState(false);
   const [piConfigHash, setPiConfigHash] = useState("");
+  const [updateReady, setUpdateReady] = useState(false);
   const piConfigChecked = useRef(false);
   const [worktreeOpen, setWorktreeOpen] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
@@ -307,6 +308,29 @@ export function App() {
     return api.onAgentEvent((ev) => useChat.getState().applyEvent(ev));
   }, []);
 
+  // A staged update shows a top-bar button. The updater plugin can finish a
+  // background download after the page started, so listen for the change too.
+  useEffect(() => {
+    if (!boot) return;
+    let alive = true;
+    const apply = (ready: boolean) => {
+      if (alive) setUpdateReady(ready);
+    };
+    void api
+      .updateStatus()
+      .then((status) => apply(status?.ready ?? false))
+      .catch(() => {});
+    return api.onUpdateStatus((status) => apply(status.ready));
+  }, [boot]);
+
+  const restartToUpdate = async () => {
+    try {
+      await api.restartToUpdate();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const sessionRequest = useRef(0);
   const busySessions = useRef<Record<string, boolean>>({});
   useEffect(() => {
@@ -429,12 +453,14 @@ export function App() {
 
   useEffect(() => {
     if (!boot || !insideShell || restoredLast.current) return;
+    // The user can turn off reopening the chat after a restart.
+    if (!boot.settings.resumeAfterUpdate) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("session")) return;
     restoredLast.current = true;
     let last = "";
     try {
-      last = localStorage.getItem("pis:last-session") ?? "";
+      last = localStorage.getItem(LAST_SESSION_KEY) ?? "";
     } catch {
       return;
     }
@@ -460,7 +486,7 @@ export function App() {
         void refreshProjectSessions();
       } catch {
         try {
-          localStorage.removeItem("pis:last-session");
+          localStorage.removeItem(LAST_SESSION_KEY);
         } catch {
           // ignore
         }
@@ -542,11 +568,10 @@ export function App() {
         );
         await Promise.all(live.map((session) => useChat.getState().close(session.key)));
         try {
-          const last = localStorage.getItem("pis:last-session");
+          const last = localStorage.getItem(LAST_SESSION_KEY);
           if (last) {
             const summary = await api.summarySession(last);
-            if (summary.path && summary.cwd === ws.path)
-              localStorage.removeItem("pis:last-session");
+            if (summary.path && summary.cwd === ws.path) localStorage.removeItem(LAST_SESSION_KEY);
           }
         } catch {
           // The restore path drops sessions it cannot read.
@@ -1180,6 +1205,8 @@ export function App() {
           rightOpen={rightOpen}
           sidebarOpen={sidebarOpen}
           preview={!insideShell}
+          updateReady={updateReady && boot.settings.showUpdateButton}
+          onRestartUpdate={() => void restartToUpdate()}
           sessionActions={
             active ? (
               <SessionActions
@@ -1415,6 +1442,7 @@ export function App() {
       <PiConfigDialog
         open={piConfigOpen}
         onOpenChange={setPiConfigOpen}
+        onReload={() => void load()}
         workspace={displayWorkspace?.path}
         confirmedHash={piConfigHash}
         onConfirmed={setPiConfigHash}

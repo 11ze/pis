@@ -13,7 +13,7 @@ import (
 )
 
 // Version is the current settings schema version.
-const Version = 4
+const Version = 5
 
 // Theme is the application appearance.
 type Theme string
@@ -39,6 +39,22 @@ func (p Palette) Valid() bool {
 	switch p {
 	case PaletteAmber, PaletteGraphite, PaletteTeal, PaletteInk:
 		return true
+	}
+	return false
+}
+
+// CheckIntervals are the automatic update intervals, in minutes.
+var CheckIntervals = []int{30, 60, 120, 240, 480, 720, 1440}
+
+// DefaultCheckInterval checks for updates once a day.
+const DefaultCheckInterval = 1440
+
+// ValidCheckInterval reports whether minutes is one of CheckIntervals.
+func ValidCheckInterval(minutes int) bool {
+	for _, v := range CheckIntervals {
+		if v == minutes {
+			return true
+		}
 	}
 	return false
 }
@@ -101,6 +117,16 @@ type Settings struct {
 	// standing goal, "off", or a detected goal package. An empty value means
 	// "pis".
 	GoalMode string `json:"goalMode,omitempty"`
+	// CheckInterval is the number of minutes between automatic update checks.
+	// The updater plugin reads it once, at launch.
+	CheckInterval int `json:"checkInterval"`
+	// ShowUpdateButton shows a top-bar button when an update is ready.
+	ShowUpdateButton bool `json:"showUpdateButton"`
+	// ResumeAfterUpdate reopens the active chat after a restart for an update.
+	ResumeAfterUpdate bool `json:"resumeAfterUpdate"`
+	// BlockUpdateWhileRunning refuses to download or restart an update while a
+	// session runs.
+	BlockUpdateWhileRunning bool `json:"blockUpdateWhileRunning"`
 }
 
 // Permissions configures the bundled bridge guard.
@@ -115,18 +141,22 @@ type Permissions struct {
 // Defaults returns the initial settings.
 func Defaults() Settings {
 	return Settings{
-		Version:       Version,
-		Theme:         ThemeSystem,
-		Palette:       PaletteAmber,
-		Recents:       []Recent{},
-		Trust:         map[string]TrustDecision{},
-		Permissions:   Permissions{Policy: PolicySmart},
-		ShowWidgets:   false,
-		Notifications: true,
-		CodeFontSize:  13,
-		UIFontSize:    14,
-		SendOnEnter:   true,
-		Language:      "auto",
+		Version:                 Version,
+		Theme:                   ThemeSystem,
+		Palette:                 PaletteAmber,
+		Recents:                 []Recent{},
+		Trust:                   map[string]TrustDecision{},
+		Permissions:             Permissions{Policy: PolicySmart},
+		ShowWidgets:             false,
+		Notifications:           true,
+		CodeFontSize:            13,
+		UIFontSize:              14,
+		SendOnEnter:             true,
+		Language:                "auto",
+		CheckInterval:           DefaultCheckInterval,
+		ShowUpdateButton:        true,
+		ResumeAfterUpdate:       true,
+		BlockUpdateWhileRunning: true,
 	}
 }
 
@@ -176,6 +206,15 @@ func merge(def, cfg Settings) Settings {
 		if cfg.Version < 4 {
 			cfg.PlanMode = ""
 		}
+		// Update behavior arrived in version 5; older files get the defaults,
+		// because a zero interval or a false security switch is not a choice
+		// the user made.
+		if cfg.Version < 5 {
+			cfg.CheckInterval = def.CheckInterval
+			cfg.ShowUpdateButton = def.ShowUpdateButton
+			cfg.ResumeAfterUpdate = def.ResumeAfterUpdate
+			cfg.BlockUpdateWhileRunning = def.BlockUpdateWhileRunning
+		}
 		cfg.Version = Version
 	}
 	if cfg.Theme != ThemeLight && cfg.Theme != ThemeDark {
@@ -195,6 +234,9 @@ func merge(def, cfg Settings) Settings {
 	}
 	if cfg.Language != "en" && cfg.Language != "zh" && cfg.Language != "auto" {
 		cfg.Language = def.Language
+	}
+	if !ValidCheckInterval(cfg.CheckInterval) {
+		cfg.CheckInterval = def.CheckInterval
 	}
 	if cfg.Recents == nil {
 		cfg.Recents = []Recent{}

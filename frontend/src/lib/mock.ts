@@ -1,4 +1,9 @@
-import type { AvailableModel, Snapshot as PiConfigSnapshot } from "../mygo";
+import type {
+  AvailableModel,
+  Snapshot as PiConfigSnapshot,
+  UpdatePreferences,
+  UpdateStatus,
+} from "../mygo";
 import type { Bootstrap, PiStatus, Preferences, Settings } from "./types";
 
 const now = Date.now();
@@ -26,6 +31,10 @@ let settings: Settings = {
   sendOnEnter: true,
   language: "auto",
   sandbox: false,
+  checkInterval: 1440,
+  showUpdateButton: true,
+  resumeAfterUpdate: true,
+  blockUpdateWhileRunning: true,
 };
 
 /** Applies a Preferences patch so the browser preview reflects its own UI. */
@@ -44,6 +53,41 @@ export function setMockPreferences(p: Preferences): void {
   if (typeof p.guardDisabled === "boolean") settings.permissions.disabled = p.guardDisabled;
   if (typeof p.guardForce === "boolean") settings.permissions.force = p.guardForce;
   if (p.goalMode) settings.goalMode = p.goalMode;
+  if (p.planMode) settings.planMode = p.planMode;
+  if (typeof p.checkInterval === "number") settings.checkInterval = p.checkInterval;
+  if (typeof p.showUpdateButton === "boolean") settings.showUpdateButton = p.showUpdateButton;
+  if (typeof p.resumeAfterUpdate === "boolean") settings.resumeAfterUpdate = p.resumeAfterUpdate;
+  if (typeof p.blockWhileRunning === "boolean")
+    settings.blockUpdateWhileRunning = p.blockWhileRunning;
+}
+
+let updateStatus: UpdateStatus = {
+  current: "0.1.0-dev",
+  available: "",
+  ready: false,
+  lastCheck: new Date(now - 1000 * 60 * 30).toISOString(),
+  automaticChecks: true,
+  automaticDownloads: false,
+  blocked: false,
+};
+
+/** The update state of the browser-only UI dev server. */
+export function mockUpdateStatus(): UpdateStatus {
+  return { ...updateStatus };
+}
+
+export function setMockUpdatePreferences(p: UpdatePreferences): UpdateStatus {
+  if (typeof p.automaticChecks === "boolean") updateStatus.automaticChecks = p.automaticChecks;
+  if (typeof p.automaticDownloads === "boolean") {
+    updateStatus.automaticDownloads = p.automaticDownloads;
+  }
+  return { ...updateStatus };
+}
+
+/** Pretends to stage a release for the browser-only UI dev server. */
+export function mockDownloadUpdate(): UpdateStatus {
+  updateStatus = { ...updateStatus, available: "0.1.1", ready: true };
+  return { ...updateStatus };
 }
 
 /** A pi configuration for the browser-only UI dev server. */
@@ -156,8 +200,17 @@ export function mockBootstrap(): Bootstrap {
     settings: { ...settings, permissions: { ...settings.permissions }, recents: [] },
     recents,
     pi,
-    plan: { mode: "pis", installed: [] },
+    plan: { mode: settings.planMode || "pis", installed: [] },
     goal: { mode: settings.goalMode || "pis", installed: [] },
+    computer: [],
+    browser: [
+      {
+        mode: "browser-pi",
+        name: "pi-browser-use",
+        kind: "browser",
+        source: "npm:pi-browser-use",
+      },
+    ],
     locale: settings.language === "zh" ? "zh" : "en",
     guard: {
       policy: settings.permissions.disabled ? "off" : settings.permissions.policy,
