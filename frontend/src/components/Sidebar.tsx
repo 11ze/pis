@@ -355,10 +355,15 @@ export function Sidebar({
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger
-                            disabled={selectedChats.size === 0}
-                            onClick={() => onDeleteSessions([...selectedChats])}
+                            aria-disabled={selectedChats.size === 0}
+                            onClick={() => {
+                              if (selectedChats.size > 0) onDeleteSessions([...selectedChats]);
+                            }}
                             aria-label={t("Delete selected chats")}
-                            className="flex h-6 items-center gap-1 rounded-md px-1.5 text-micro text-danger hover:bg-danger/10 disabled:opacity-40"
+                            className={cn(
+                              "flex h-6 items-center gap-1 rounded-md px-1.5 text-micro text-danger hover:bg-danger/10",
+                              selectedChats.size === 0 && "opacity-40",
+                            )}
                           >
                             <Trash2 size={11} />
                             {selectedChats.size > 0 ? selectedChats.size : null}
@@ -396,7 +401,6 @@ export function Sidebar({
                           aria-label={t("Select chats")}
                         >
                           <ListChecks size={11} />
-                          {selecting === project.path ? t("Done") : null}
                         </TooltipTrigger>
                         <TooltipContent>
                           {selecting === project.path ? t("Stop selecting") : t("Select chats")}

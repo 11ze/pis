@@ -79,7 +79,7 @@ function ToastTitle({ className, ...props }: ToastPrimitive.Title.Props) {
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
-      className={cn("text-body-lg font-medium", className)}
+      className={cn("break-words text-body-lg font-medium", className)}
       {...props}
     />
   );
@@ -89,7 +89,7 @@ function ToastDescription({ className, ...props }: ToastPrimitive.Description.Pr
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn("text-body-lg text-subtle", className)}
+      className={cn("break-words text-body-lg text-subtle", className)}
       {...props}
     />
   );
