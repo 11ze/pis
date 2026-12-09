@@ -57,6 +57,7 @@ type Bootstrap struct {
 	Pi         PiStatus          `json:"pi"`
 	Guard      GuardStatus       `json:"guard"`
 	Plan       PlanStatus        `json:"plan"`
+	Goal       GoalStatus        `json:"goal"`
 	// Locale is the interface language resolved from the setting: "en" or
 	// "zh". "auto" follows the system language at launch and stays with it
 	// until the next reload, so a running page never switches under the user.
@@ -68,6 +69,13 @@ type Bootstrap struct {
 type PlanStatus struct {
 	Mode      string              `json:"mode"`
 	Installed []guard.PlanPackage `json:"installed"`
+}
+
+// GoalStatus reports which goal implementation runs. An installed goal
+// package replaces the built-in standing goal only when the user picks it.
+type GoalStatus struct {
+	Mode      string              `json:"mode"`
+	Installed []guard.GoalPackage `json:"installed"`
 }
 
 // GuardStatus describes the approval extension state.
@@ -129,6 +137,7 @@ func (s *Service) Bootstrap() Bootstrap {
 		Pi:         s.piStatus(),
 		Guard:      s.guardStatus(cfg),
 		Plan:       s.planStatus(cfg),
+		Goal:       s.goalStatus(cfg),
 		Locale:     ResolveLocale(cfg.Language),
 	}
 }
@@ -155,6 +164,30 @@ func (s *Service) planStatus(cfg settings.Settings) PlanStatus {
 		}
 	}
 	return PlanStatus{Mode: mode, Installed: installed}
+}
+
+// goalStatus resolves the goal implementation. Pis is the default; "off"
+// hides the Goal button; an installed package wins only after the user
+// selects it, and a package that disappears falls back to Pis.
+func (s *Service) goalStatus(cfg settings.Settings) GoalStatus {
+	installed := guard.GoalPackages(sessions.AgentDir(), cfg.LastWorkspace, cfg.Trust[cfg.LastWorkspace] == settings.TrustTrusted)
+	mode := cfg.GoalMode
+	if mode == "" {
+		mode = guard.GoalModePis
+	}
+	if mode != guard.GoalModePis && mode != guard.GoalModeOff {
+		found := false
+		for _, pkg := range installed {
+			if pkg.Mode == mode {
+				found = true
+				break
+			}
+		}
+		if !found {
+			mode = guard.GoalModePis
+		}
+	}
+	return GoalStatus{Mode: mode, Installed: installed}
 }
 
 func (s *Service) guardStatus(cfg settings.Settings) GuardStatus {
@@ -345,6 +378,7 @@ type Preferences struct {
 	GuardForce    *bool   `json:"guardForce,omitempty"`
 	PiConfigHash  *string `json:"piConfigHash,omitempty"`
 	PlanMode      *string `json:"planMode,omitempty"`
+	GoalMode      *string `json:"goalMode,omitempty"`
 	Sandbox       *bool   `json:"sandbox,omitempty"`
 }
 
@@ -408,6 +442,13 @@ func (s *Service) SetPreferences(p Preferences) error {
 				return fmt.Errorf("unknown plan mode %q", mode)
 			}
 			c.PlanMode = mode
+		}
+		if p.GoalMode != nil {
+			mode := *p.GoalMode
+			if mode != "" && mode != guard.GoalModePis && mode != guard.GoalModeOff && mode != guard.GoalModeGoalX && mode != guard.GoalModeCodex {
+				return fmt.Errorf("unknown goal mode %q", mode)
+			}
+			c.GoalMode = mode
 		}
 		return nil
 	})

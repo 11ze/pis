@@ -2,6 +2,7 @@ import {
   ArrowUp,
   CornerDownLeft,
   FileText,
+  Flag,
   Paperclip,
   Plus,
   Square,
@@ -51,6 +52,11 @@ export function Composer({
   planMode,
   externalPlanCommand,
   onTogglePlan,
+  goalEnabled,
+  externalGoalCommand,
+  goal,
+  onSetGoal,
+  onClearGoal,
   sendOnEnter = true,
 }: {
   draft: string;
@@ -79,6 +85,11 @@ export function Composer({
   planMode?: boolean;
   externalPlanCommand?: string;
   onTogglePlan?: () => void;
+  goalEnabled?: boolean;
+  externalGoalCommand?: string;
+  goal?: string;
+  onSetGoal?: (goal: string) => void;
+  onClearGoal?: () => void;
   sendOnEnter?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -87,6 +98,8 @@ export function Composer({
   const [selected, setSelected] = useState(0);
   const [fileHits, setFileHits] = useState<{ path: string; name: string }[]>([]);
   const [fileLoading, setFileLoading] = useState(false);
+  const [goalDraft, setGoalDraft] = useState("");
+  const [goalOpen, setGoalOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const token = useToken(draft, cursor);
@@ -158,6 +171,19 @@ export function Composer({
         el.focus();
         el.setSelectionRange(pos, pos);
         setCursor(pos);
+      }
+    });
+  };
+
+  const insertCommand = (command: string) => {
+    const next = draft.trim() ? `${draft.replace(/\s+$/, "")} /${command} ` : `/${command} `;
+    onDraft(next);
+    requestAnimationFrame(() => {
+      const el = ref.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(next.length, next.length);
+        setCursor(next.length);
       }
     });
   };
@@ -452,18 +478,7 @@ export function Composer({
                 <TooltipTrigger
                   onClick={() => {
                     if (externalPlanCommand) {
-                      const next = draft.trim()
-                        ? `${draft.replace(/\s+$/, "")} /${externalPlanCommand} `
-                        : `/${externalPlanCommand} `;
-                      onDraft(next);
-                      requestAnimationFrame(() => {
-                        const el = ref.current;
-                        if (el) {
-                          el.focus();
-                          el.setSelectionRange(next.length, next.length);
-                          setCursor(next.length);
-                        }
-                      });
+                      insertCommand(externalPlanCommand);
                     } else {
                       onTogglePlan?.();
                     }
@@ -482,6 +497,86 @@ export function Composer({
                     : t("Plan mode: read-only until you approve")}
                 </TooltipContent>
               </Tooltip>
+              {goalEnabled ? (
+                externalGoalCommand ? (
+                  <Tooltip>
+                    <TooltipTrigger
+                      onClick={() => insertCommand(externalGoalCommand)}
+                      className="hidden h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-label text-subtle transition-colors hover:bg-surface-2 hover:text-fg sm:flex"
+                    >
+                      <Flag size={12} />
+                      {t("Goal")}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {t("Use the installed /{command} command", { command: externalGoalCommand })}
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <Popover open={goalOpen} onOpenChange={setGoalOpen}>
+                    <PopoverTrigger
+                      className={cn(
+                        "hidden h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-label transition-colors hover:bg-surface-2 sm:flex",
+                        goal ? "bg-brand-soft text-brand-ink" : "text-subtle hover:text-fg",
+                      )}
+                    >
+                      <Flag size={12} />
+                      {t("Goal")}
+                    </PopoverTrigger>
+                    <PopoverContent className="w-80">
+                      <p className="text-label font-medium text-fg">
+                        {goal ? t("Session goal") : t("Set a goal")}
+                      </p>
+                      <p className="mt-0.5 text-micro leading-4 text-faint">
+                        {t(
+                          "PiS keeps the objective in the session context. Clear it when the work is done.",
+                        )}
+                      </p>
+                      {goal ? (
+                        <p className="mt-2 max-h-24 overflow-y-auto scroll-thin whitespace-pre-wrap rounded-md bg-surface-2/60 px-2 py-1.5 text-micro leading-4 text-subtle">
+                          {goal}
+                        </p>
+                      ) : null}
+                      <input
+                        value={goalDraft}
+                        onChange={(e) => setGoalDraft(e.target.value)}
+                        placeholder={
+                          goal ? t("Replace the goal…") : t("What should this session achieve?")
+                        }
+                        aria-label={t("Goal")}
+                        className="mt-2 h-8 w-full rounded-md border border-control bg-canvas px-2 text-label placeholder:text-faint focus:border-brand focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
+                      />
+                      <div className="mt-2 flex justify-end gap-1.5">
+                        {goal ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClearGoal?.();
+                              setGoalOpen(false);
+                            }}
+                            className="flex h-7 items-center rounded-md border border-control px-2 text-micro text-subtle hover:bg-surface-2 hover:text-fg"
+                          >
+                            {t("Clear goal")}
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={!goalDraft.trim()}
+                          onClick={() => {
+                            const next = goalDraft.trim();
+                            if (!next) return;
+                            onSetGoal?.(next);
+                            setGoalDraft("");
+                            setGoalOpen(false);
+                          }}
+                          className="flex h-7 items-center rounded-md bg-brand px-2.5 text-micro text-brand-fg hover:bg-brand/90 disabled:opacity-50"
+                        >
+                          {t("Set goal")}
+                        </button>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )
+              ) : null}
             </div>
 
             <div className="ml-auto flex shrink-0 items-center gap-2">

@@ -514,6 +514,18 @@ export function App() {
     [ensureTrust, refreshProjectSessions],
   );
 
+  const ensureSession = useCallback(async () => {
+    const existing = useChat.getState().activeKey;
+    if (existing) return existing;
+    if (!piReady()) return null;
+    if (!selected) {
+      toast.error(t("Open a project first"));
+      return null;
+    }
+    await startChat(selected);
+    return useChat.getState().activeKey ?? null;
+  }, [piReady, selected, startChat]);
+
   const handleNewChatIn = useCallback(
     async (ws: Workspace) => {
       if (!piReady()) return;
@@ -619,16 +631,13 @@ export function App() {
     }
     let key = useChat.getState().activeKey;
     if (!key) {
-      const choice = await ensureTrust(selected);
-      if (!choice.decided) return;
-      await useChat.getState().startNew({ cwd: selected.path, trusted: choice.trusted });
-      key = useChat.getState().activeKey;
+      key = await ensureSession();
+      if (!key) return;
     }
-    if (!key) return;
     setDraft("");
     await useChat.getState().send(key, text);
     void refreshProjectSessions();
-  }, [active, boot, draft, selected, ensureTrust, refreshProjectSessions]);
+  }, [active, boot, draft, ensureSession, refreshProjectSessions, selected]);
 
   const stop = useCallback(() => {
     const key = useChat.getState().activeKey;
@@ -1320,6 +1329,30 @@ export function App() {
                       "plannotator-plan-mode")
                     : (active?.commands.find((c) => /^plan(-mode)?$/i.test(c.name))?.name ?? "plan")
               }
+              goalEnabled={boot.goal?.mode !== "off"}
+              externalGoalCommand={
+                boot.goal?.mode === "pi-goal-x"
+                  ? (active?.commands.find((c) => c.name === "goal")?.name ?? "goal")
+                  : boot.goal?.mode === "pi-codex-goal"
+                    ? (active?.commands.find((c) => c.name === "create-goal")?.name ??
+                      "create-goal")
+                    : undefined
+              }
+              goal={active?.statuses["pis:goal"]}
+              onSetGoal={(goal) => {
+                void (async () => {
+                  const key = await ensureSession();
+                  if (key) await useChat.getState().setGoal(key, goal);
+                })().catch((err) => toast.error(err instanceof Error ? err.message : String(err)));
+              }}
+              onClearGoal={() => {
+                const key = useChat.getState().activeKey;
+                if (key)
+                  void useChat
+                    .getState()
+                    .clearGoal(key)
+                    .catch((err) => toast.error(err instanceof Error ? err.message : String(err)));
+              }}
               sendOnEnter={boot.settings.sendOnEnter}
               onTogglePlan={() => {
                 const key = useChat.getState().activeKey;

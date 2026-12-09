@@ -39,7 +39,7 @@ This file is the agent entry point. The engineering record is in [`docs-dev/`](d
 ## Architecture and data boundaries
 
 - `main.go` binds services with `mygo.BindAs`; `frontend/src/mygo.ts` mirrors that surface. Every exported Go method is callable by the renderer, so keep the IPC surface small and validate inputs at the boundary.
-- `internal/agent` starts one `pi --mode rpc` child per open session. `internal/bridge` is a bundled pi extension for session tree, plan mode, and approvals.
+- `internal/agent` starts one `pi --mode rpc` child per open session. `internal/bridge` is a bundled pi extension for session tree, plan mode, goals, and approvals.
 - PiS reads pi session JSONL. It writes pi's `mcp.json`, `settings.json`, and `models.json` only after an explicit user action in the app, atomically and while preserving unknown fields. It never writes pi `trust.json`, `auth.json`, or session content. Do not add credential storage or logging; a custom provider key goes to pi's `models.json` and is never returned to the page or logs.
 - pi must be `>= 1.6 < 2`; the app checks this and shows a warning otherwise.
 - Project trust gates project-local pi resources. PiS stores its own trust decision and never writes pi's trust file.

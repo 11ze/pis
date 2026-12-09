@@ -2,7 +2,7 @@
  * PiS's bridge into pi's RPC mode.
  *
  * Loaded with `-e` for every session. It only fills gaps in the RPC protocol:
- * session-tree navigation, plan mode, and optional smart approvals. It never
+ * session-tree navigation, plan mode, goals, and optional smart approvals. It never
  * registers a generic tool or command name that can collide with a user
  * extension. All commands are namespaced `pis-*`.
  *
@@ -17,6 +17,7 @@ import { homedir } from "node:os";
 const POLICY = (process.env.PIS_GUARD || "off") as "off" | "smart" | "ask" | "allow";
 const WORKSPACE = process.env.PIS_WORKSPACE || process.cwd();
 const PLAN_STATUS = "pis:plan";
+const GOAL_STATUS = "pis:goal";
 const GUARD_STATUS = "pis:guard";
 const COMPLETE_TOOL = "plan_mode_complete";
 
@@ -41,6 +42,23 @@ const PLAN_INSTRUCTIONS = `Plan mode is active.
 - After plan_mode_complete, stop. The user approves the plan before any implementation.
 
 Plan file: {PLAN_FILE}`;
+
+const GOAL_INSTRUCTIONS = `A standing goal is set for this session.
+
+- Keep the objective in mind and keep the work pointed at it across turns.
+- The user still drives each turn; do not treat the goal as permission to run unattended.
+- When the work meets the goal, say so and stop.
+
+Goal: {GOAL}`;
+const GOAL_MAX_CHARS = 4_000;
+
+/** The subset of pi's command/session context the goal command needs. */
+type UiContext = {
+  ui: {
+    setStatus(key: string, value: string | undefined): void;
+    notify(message: string, level: string): void;
+  };
+};
 
 // PLAN_FILE is the only path plan mode may write. It lives beside the session
 // so a plan never lands in the project.
@@ -407,6 +425,7 @@ const SENSITIVE =
 
 export default function (pi: ExtensionAPI) {
   let plan = false;
+  let goal = "";
   let savedTools: string[] | null = null;
   const grants = new Set<string>();
 
@@ -459,6 +478,15 @@ export default function (pi: ExtensionAPI) {
   };
 
   const planInstructions = () => PLAN_INSTRUCTIONS.replace("{PLAN_FILE}", PLAN_FILE);
+
+  const setGoal = (objective: string, ctx: UiContext, notify = true) => {
+    goal = objective.trim().slice(0, GOAL_MAX_CHARS);
+    ctx.ui.setStatus(GOAL_STATUS, goal || undefined);
+    pi.appendEntry("pis-goal", { goal });
+    if (notify && goal) ctx.ui.notify("Goal set.", "info");
+  };
+
+  const goalInstructions = () => GOAL_INSTRUCTIONS.replace("{GOAL}", goal);
 
   const setPlan = (on: boolean, ctx: any, notify = true) => {
     if (on === plan) {
@@ -552,6 +580,25 @@ export default function (pi: ExtensionAPI) {
     },
   });
 
+  pi.registerCommand("pis-goal", {
+    description: "Set or clear the session goal (used by PiS)",
+    handler: async (args: string, ctx: unknown) => {
+      const context = ctx as UiContext & { waitForIdle?: () => Promise<void> };
+      await context.waitForIdle?.();
+      const text = args.trim();
+      if (!text || text === "status") {
+        context.ui.notify(goal ? `Goal: ${goal}` : "No goal is set.", "info");
+        return;
+      }
+      if (text === "clear") {
+        setGoal("", context);
+        context.ui.notify("Goal cleared.", "info");
+        return;
+      }
+      setGoal(text.startsWith("set ") ? text.slice(4) : text, context);
+    },
+  });
+
   pi.on("session_start", (_event: any, ctx: any) => {
     ctx.ui.setStatus(GUARD_STATUS, POLICY === "off" ? undefined : POLICY);
     const entries = ctx.sessionManager?.getBranch?.() ?? [];
@@ -559,17 +606,27 @@ export default function (pi: ExtensionAPI) {
       .reverse()
       .find((entry: any) => entry?.type === "custom" && entry?.customType === "pis-plan");
     if (last?.data?.plan) setPlan(true, ctx, false);
+    const lastGoal = [...entries]
+      .reverse()
+      .find((entry: any) => entry?.type === "custom" && entry?.customType === "pis-goal");
+    if (lastGoal?.data?.goal) setGoal(lastGoal.data.goal, ctx, false);
   });
 
   pi.on("before_agent_start", (event: any) => {
-    if (!plan) return;
+    if (!plan && !goal) return;
+    const sections: Record<string, string> = {};
+    if (plan) sections["pis-plan"] = planInstructions();
+    if (goal) sections["pis-goal"] = goalInstructions();
     const options = event.systemPromptOptions;
     if (options?.sections && typeof options.sections === "object") {
-      options.sections = { ...options.sections, "pis-plan": planInstructions() };
+      options.sections = { ...options.sections, ...sections };
       return;
     }
+    const block = Object.entries(sections)
+      .map(([key, text]) => `<${key}>\n${text}\n</${key}>`)
+      .join("\n\n");
     return {
-      systemPrompt: `${event.systemPrompt}\n\n<pis-plan>\n${planInstructions()}\n</pis-plan>`,
+      systemPrompt: `${event.systemPrompt}\n\n${block}`,
     };
   });
 

@@ -97,6 +97,10 @@ type Settings struct {
 	// PlanMode selects the plan implementation: "pis" for the built-in mode,
 	// or a detected planning package. An empty value means "pis".
 	PlanMode string `json:"planMode,omitempty"`
+	// GoalMode selects the goal implementation: "pis" for the built-in
+	// standing goal, "off", or a detected goal package. An empty value means
+	// "pis".
+	GoalMode string `json:"goalMode,omitempty"`
 }
 
 // Permissions configures the bundled bridge guard.

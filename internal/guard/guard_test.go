@@ -32,11 +32,12 @@ func TestDetectedFromSettings(t *testing.T) {
 
 func TestDetectedNamesPermissionSystemAndSandbox(t *testing.T) {
 	dir := t.TempDir()
-	writeSettings(t, dir, `{"packages":["npm:@gotgenes/pi-permission-system@46.1.0","npm:pi-sandbox","npm:pi-deltabox"]}`)
+	writeSettings(t, dir, `{"packages":["npm:@gotgenes/pi-permission-system@46.1.0","npm:pi-sandbox","npm:pi-agent-sandbox","npm:pi-deltabox"]}`)
 	got := Detected(dir)
 	want := []GuardPackage{
 		{Name: "pi-permission-system", Kind: KindApproval},
 		{Name: "pi-sandbox", Kind: KindSandbox},
+		{Name: "pi-agent-sandbox", Kind: KindSandbox},
 		{Name: "pi-deltabox", Kind: KindSandbox},
 	}
 	if len(got) != len(want) {

@@ -11,12 +11,18 @@ import { cn } from "../../lib/cn";
 
 function Popover({
   children,
+  open,
   onOpenChange,
 }: {
   children: ReactNode;
+  open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  return <PopoverPrimitive.Root onOpenChange={onOpenChange}>{children}</PopoverPrimitive.Root>;
+  return (
+    <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      {children}
+    </PopoverPrimitive.Root>
+  );
 }
 
 function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {

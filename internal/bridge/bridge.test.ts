@@ -46,11 +46,13 @@ async function loadBridge(policy = "smart") {
   return { handlers, commands, tools, activeTools };
 }
 
-function context(prompt: (title: string) => void) {
+function context(prompt: (title: string) => void, statuses?: Map<string, string | undefined>) {
   return {
     hasUI: true,
     ui: {
-      setStatus() {},
+      setStatus(key: string, value?: string) {
+        statuses?.set(key, value);
+      },
       notify() {},
       select: async (title: string) => {
         prompt(title);
@@ -342,5 +344,40 @@ describe("bridge plan and path rules", () => {
       }),
     );
     expect(prompt).toContain("sensitive");
+  });
+});
+
+describe("bridge goal", () => {
+  it("sets the goal status and adds it to the system prompt", async () => {
+    const { commands, handlers } = await loadBridge();
+    const statuses = new Map<string, string | undefined>();
+    const ctx = context(() => {}, statuses);
+    await commands.get("pis-goal")!("set Ship the CSV export", ctx);
+    expect(statuses.get("pis:goal")).toBe("Ship the CSV export");
+    const result = await handlers.get("before_agent_start")!({ systemPrompt: "base" }, ctx);
+    expect(result.systemPrompt).toContain("<pis-goal>");
+    expect(result.systemPrompt).toContain("Ship the CSV export");
+  });
+
+  it("clears the goal status", async () => {
+    const { commands } = await loadBridge();
+    const statuses = new Map<string, string | undefined>();
+    const ctx = context(() => {}, statuses);
+    await commands.get("pis-goal")!("Ship the CSV export", ctx);
+    await commands.get("pis-goal")!("clear", ctx);
+    expect(statuses.get("pis:goal")).toBeUndefined();
+  });
+
+  it("restores a saved goal on session start", async () => {
+    const { handlers } = await loadBridge();
+    const statuses = new Map<string, string | undefined>();
+    const ctx = {
+      ...context(() => {}, statuses),
+      sessionManager: {
+        getBranch: () => [{ type: "custom", customType: "pis-goal", data: { goal: "Restore me" } }],
+      },
+    };
+    handlers.get("session_start")!({}, ctx);
+    expect(statuses.get("pis:goal")).toBe("Restore me");
   });
 });

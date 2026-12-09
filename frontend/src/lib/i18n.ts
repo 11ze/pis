@@ -136,32 +136,35 @@ const zh: Record<string, string> = {
   Smart: "智能",
   "Ask all": "全部询问",
   "Allow all": "全部允许",
-  "Use PiS approvals": "使用 PiS 审批",
-  "PiS approvals are on": "PiS 审批已开启",
-  "Turn Use PiS approvals on to ask before risky calls.":
-    "打开「使用 PiS 审批」后，有风险的调用会先询问。",
-  "Approvals are off": "审批已关闭",
-  "{names} decides each tool call": "{names} 决定每次工具调用",
-  "No other guard extension is installed.": "未安装其他防护扩展。",
-  "Allow all turns built-in approvals off.": "「全部允许」会关闭内置审批。",
-  "PiS approvals are forced on while {names} is installed; both guards ask.":
-    "安装 {names} 时 PiS 审批被强制开启；两个防护都会询问。",
-  "PiS stays out of the way. Turn Use PiS approvals on to ask as well.":
-    "PiS 不重复提示。打开「使用 PiS 审批」即可同时询问。",
+  "Approval source": "审批来源",
+  Active: "已启用",
+  Off: "已关闭",
+  "Open documentation": "打开文档",
+  "Installed. Inactive while PiS approvals are on.": "已安装。PiS 审批开启时不生效。",
+  "Decides each tool call while PiS approvals are off.": "PiS 审批关闭时由它决定每次工具调用。",
+  "No prompts. Built-in approvals stay off.": "不提示，内置审批保持关闭。",
+  "PiS policy": "PiS 策略",
   "PiS can ask before a destructive command, a sensitive file, or an edit outside the project.":
     "PiS 可在破坏性命令、敏感文件或项目外编辑前询问。",
+  "Smart flags destructive commands, sensitive files, and edits outside the project. A rule check, not a sandbox.":
+    "智能模式会标记破坏性命令、敏感文件和项目外编辑。这是规则检查，不是沙箱。",
   "Risky calls ask first.": "有风险的调用先询问。",
   "Every tool call asks.": "每次工具调用都询问。",
-  "No prompts; approvals off.": "不提示，关闭审批。",
-  "Smart covers destructive shell commands, sensitive files, and edits outside the workspace. It is a rule check, not a sandbox.":
-    "智能模式覆盖破坏性 shell 命令、敏感文件和项目外编辑。这是规则检查，不是沙箱。",
-  "A sandbox is also installed ({names}). It limits reach; PiS approvals still cover destructive commands inside the project.":
-    "还安装了沙箱（{names}）。沙箱限制范围；项目内的破坏性命令仍由 PiS 审批把关。",
+  "Selecting PiS forces its approvals on even when another guard is installed; both may ask. PiS cannot switch off an installed approval extension.":
+    "选择 PiS 会在安装其他防护时仍强制开启，两者可能都会询问。PiS 无法关闭已安装的审批扩展。",
   "Confine every pi process to the project folder. A write outside it fails. Reads, credentials, and the network stay open.":
     "把每个 pi 进程限制在项目文件夹内。写到其他位置会失败。读取、凭据和网络保持开放。",
-  "Sandbox pi processes": "沙箱运行 pi 进程",
-  "Applies to new chats. Open chats keep the boundary they started with.":
-    "只对新对话生效。已打开的对话保持启动时的边界。",
+  "Sandbox source": "沙箱来源",
+  "PiS sandbox": "PiS 沙箱",
+  "No sandbox": "不启用沙箱",
+  "Applies to new chats: a command can write only inside the project, pi's folders, the plan file, and temporary storage.":
+    "只对新对话生效：命令只能写入项目、pi 的文件夹、计划文件和临时存储。",
+  "Runs inside pi. PiS cannot switch it on or off; both boundaries can stay on.":
+    "在 pi 内运行。PiS 无法开启或关闭它；两个边界可以同时启用。",
+  "No write boundary. A command can write anywhere pi can.":
+    "没有写入边界。命令可以写入 pi 能写入的任何位置。",
+  "The PiS sandbox and a sandbox extension are independent; enabling one does not disable the other.":
+    "PiS 沙箱和沙箱扩展相互独立；启用其中一个不会关闭另一个。",
   "The sandbox needs macOS with sandbox-exec.": "沙箱需要 macOS 和 sandbox-exec。",
   "A command can write in": "命令可以写入",
   "The project folder": "项目文件夹",
@@ -233,14 +236,37 @@ const zh: Record<string, string> = {
   "Plan mode": "计划模式",
   "Planning stays read-only: one plan file, then an approval step. Choose what the Plan button runs.":
     "规划保持只读：一个计划文件，然后一步批准。这里选择「计划」按钮使用哪套实现。",
+  "Plan source": "计划来源",
+  Goal: "目标",
+  "Session goal": "会话目标",
+  "Set a goal": "设置目标",
+  "PiS keeps the objective in the session context. Clear it when the work is done.":
+    "PiS 把目标保留在会话上下文中。工作完成后清除它。",
+  "Replace the goal…": "替换目标…",
+  "What should this session achieve?": "这个会话要达成什么？",
+  "Clear goal": "清除目标",
+  "Set goal": "设置目标",
+  "Goal source": "目标来源",
+  "Keep one objective in the session. The Goal button sets or clears it and shows it above the composer.":
+    "在会话中保留一个目标。「目标」按钮设置或清除目标，并在输入区上方显示。",
+  "Keeps one objective in the session's system context across turns. You still drive each turn.":
+    "把目标保留在会话的系统上下文中，跨轮次持续生效。每一轮仍由你驱动。",
+  "Installed · {source}. Adds autonomous goal runs.": "已安装 · {source}。提供自动推进的目标运行。",
+  "Hide the Goal button and add no goal to the session.": "隐藏「目标」按钮，不向会话添加目标。",
+  "PiS never disables or edits an installed goal package. Selecting one only changes what the Goal button runs.":
+    "PiS 不会禁用或修改已安装的目标包。选择其中一个只会改变「目标」按钮运行什么。",
+  "Both packages declare the same tools. pi exits when both are enabled. Remove one with pi remove.":
+    "两个包声明了相同的工具。同时启用时 pi 无法启动。用 pi remove 删除其中一个。",
+  Available: "可用",
+  "Not installed": "未安装",
+  "Not installed. Install the package, then reopen Settings.": "未安装。安装该包后重新打开设置。",
+  "Other planning extensions stay installed and keep their own commands; the Plan button runs only the selected source.":
+    "其他计划扩展保持安装，仍可通过它们自己的命令使用；「计划」按钮只运行所选的来源。",
+  Installed: "已安装",
   "Installed · {source}": "已安装 · {source}",
   "PiS built-in": "PiS 内置",
   "Read-only tools, one plan file, and an approval step. Works with every pi install.":
     "只读工具、一个计划文件和一步批准。适用于任何 pi 安装。",
-  "No planning extension found. Install pi-plan-mode or Plannotator, then reopen Settings.":
-    "未找到计划扩展。安装 pi-plan-mode 或 Plannotator 后重新打开设置。",
-  "The Plan button uses only the option you select. Other extensions stay installed and keep their own commands.":
-    "「计划」按钮只使用所选的选项。其他扩展保持安装，仍可通过它们自己的命令使用。",
   Planning: "计划中",
   "Enter queues · Esc stops": "Enter 排队 · Esc 停止",
   "Context used": "已用上下文",
@@ -572,6 +598,12 @@ const zh: Record<string, string> = {
   "Path to an extension file or folder": "扩展文件或文件夹的路径",
   "Add extension path": "添加扩展路径",
   "Pi packages": "pi 包",
+  "About extensions": "关于扩展",
+  "An extension is a file or folder pi loads directly. A Pi package is an install unit that can bring extensions, skills, and commands.":
+    "扩展是 pi 直接加载的文件或文件夹。pi 包是安装单位，可以带来扩展、技能和命令。",
+  "About Pi packages": "关于 pi 包",
+  "pi installs a package and loads what it exports at session start. Removing it from the list leaves its files on disk.":
+    "pi 安装包，并在会话启动时加载它导出的内容。从列表移除包不会删除磁盘上的文件。",
   "No packages configured.": "尚未配置包。",
   "Remove package": "移除包",
   "Package source": "包来源",
@@ -608,7 +640,6 @@ const zh: Record<string, string> = {
   max: "最高",
   "Select chats": "选择对话",
   "Stop selecting": "停止选择",
-  Done: "完成",
   "Select all": "全选",
   "Clear all": "取消全选",
   "Delete selected chats": "删除所选对话",

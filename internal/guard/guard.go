@@ -1,5 +1,5 @@
-// Package guard detects existing pi permission/safety packages so PiS's
-// own approvals do not double-prompt.
+// Package guard detects existing pi packages that overlap PiS's own
+// approvals, planning, and goals, so Settings can offer a choice.
 package guard
 
 import (
@@ -40,6 +40,7 @@ var guardSpecs = []guardSpec{
 	{GuardPackage{"pi-permission-system", KindApproval}, "@gotgenes/pi-permission-system", []string{"permission-system"}},
 	{GuardPackage{"@juicesharp/rpiv-permissions", KindApproval}, "@juicesharp/rpiv-permissions", []string{"rpiv-permissions"}},
 	{GuardPackage{"pi-sandbox", KindSandbox}, "pi-sandbox", []string{"pi-sandbox"}},
+	{GuardPackage{"pi-agent-sandbox", KindSandbox}, "pi-agent-sandbox", []string{"pi-agent-sandbox"}},
 	{GuardPackage{"pi-deltabox", KindSandbox}, "pi-deltabox", []string{"pi-deltabox"}},
 }
 

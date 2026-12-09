@@ -12,6 +12,7 @@ import {
   Check,
   ExternalLink,
   FolderOpen,
+  Info,
   Loader2,
   LogIn,
   Plus,
@@ -52,6 +53,21 @@ const API_OPTIONS = [
   "openai-codex-responses",
   "google-vertex",
 ];
+
+/** Small info icon whose tooltip explains a settings concept. */
+function InfoTip({ label, text }: { label: string; text: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        aria-label={label}
+        className="flex size-5 shrink-0 items-center justify-center rounded-sm text-faint hover:bg-surface-2 hover:text-fg"
+      >
+        <Info size={12} />
+      </TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 function emptyProvider(): ProviderInput {
   return {
@@ -783,6 +799,14 @@ export function PiConfigPanel({
               <FormSection
                 divided={!section}
                 title={t("Extensions")}
+                titleInfo={
+                  <InfoTip
+                    label={t("About extensions")}
+                    text={t(
+                      "An extension is a file or folder pi loads directly. A Pi package is an install unit that can bring extensions, skills, and commands.",
+                    )}
+                  />
+                }
                 description={t(
                   "Extension files and folders. Packages are installed by pi at session start.",
                 )}
@@ -804,7 +828,15 @@ export function PiConfigPanel({
                   />
                 </div>
                 <div className="mt-4 border-t border-border pt-3">
-                  <SectionLabel>{t("Pi packages")}</SectionLabel>
+                  <div className="flex items-center gap-1.5">
+                    <SectionLabel>{t("Pi packages")}</SectionLabel>
+                    <InfoTip
+                      label={t("About Pi packages")}
+                      text={t(
+                        "pi installs a package and loads what it exports at session start. Removing it from the list leaves its files on disk.",
+                      )}
+                    />
+                  </div>
                   <PathForm
                     value={packageSource}
                     onChange={setPackageSource}

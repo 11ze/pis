@@ -5,7 +5,7 @@ const now = Date.now();
 const pi: PiStatus = {
   found: true,
   path: "/Users/you/.bun/bin/pi",
-  version: "1.6.0",
+  version: "1.8.0",
   compatible: true,
   source: "PATH",
   checking: false,
@@ -43,6 +43,7 @@ export function setMockPreferences(p: Preferences): void {
   }
   if (typeof p.guardDisabled === "boolean") settings.permissions.disabled = p.guardDisabled;
   if (typeof p.guardForce === "boolean") settings.permissions.force = p.guardForce;
+  if (p.goalMode) settings.goalMode = p.goalMode;
 }
 
 /** A pi configuration for the browser-only UI dev server. */
@@ -156,6 +157,7 @@ export function mockBootstrap(): Bootstrap {
     recents,
     pi,
     plan: { mode: "pis", installed: [] },
+    goal: { mode: settings.goalMode || "pis", installed: [] },
     locale: settings.language === "zh" ? "zh" : "en",
     guard: {
       policy: settings.permissions.disabled ? "off" : settings.permissions.policy,

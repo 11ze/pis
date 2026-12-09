@@ -526,6 +526,22 @@ function mockPrompt(req: PromptRequest, emit: (ev: Event) => void): { dispositio
     });
     return { disposition: "handled" };
   }
+  if (req.message.startsWith("/pis-goal ")) {
+    const args = req.message.slice("/pis-goal ".length).trim();
+    const goal = args === "clear" ? undefined : args.startsWith("set ") ? args.slice(4) : args;
+    emit({
+      sessionId: req.sessionId,
+      kind: "extension-ui",
+      raw: {
+        type: "extension_ui_request",
+        id: `mock-goal-${Date.now()}`,
+        method: "setStatus",
+        statusKey: "pis:goal",
+        statusText: goal,
+      },
+    });
+    return { disposition: "handled" };
+  }
   if (mockStream) clearInterval(mockStream);
   const sessionId = req.sessionId;
   const stamp = Date.now();

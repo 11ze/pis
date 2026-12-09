@@ -91,6 +91,8 @@ type Store = {
   chooseThinking: (key: string, level: string) => Promise<void>;
   setAutoCompaction: (key: string, enabled: boolean) => Promise<void>;
   togglePlan: (key: string) => Promise<void>;
+  setGoal: (key: string, goal: string) => Promise<void>;
+  clearGoal: (key: string) => Promise<void>;
   applyEvent: (ev: Event) => void;
   items: (key: string) => ChatItem[];
   activeSession: () => ChatSession | null;
@@ -646,6 +648,20 @@ export const useChat = create<Store>((set, get) => ({
     if (!s?.appId) return;
     const on = s.statuses["pis:plan"] !== "plan";
     await api.prompt({ sessionId: s.appId, message: `/pis-plan ${on ? "on" : "off"}` });
+  },
+
+  async setGoal(key, goal) {
+    const s = get().sessions[key];
+    if (!s?.appId) return;
+    const objective = goal.replace(/\s+/g, " ").trim();
+    if (!objective) return;
+    await api.prompt({ sessionId: s.appId, message: `/pis-goal set ${objective}` });
+  },
+
+  async clearGoal(key) {
+    const s = get().sessions[key];
+    if (!s?.appId) return;
+    await api.prompt({ sessionId: s.appId, message: "/pis-goal clear" });
   },
 
   async setAutoCompaction(key, enabled) {

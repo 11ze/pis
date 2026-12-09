@@ -42,6 +42,7 @@ export interface Bootstrap {
   pi: PiStatus;
   guard: GuardStatus;
   plan: PlanStatus;
+  goal: GoalStatus;
   /**
    * Locale is the interface language resolved from the setting: "en" or
    * "zh". "auto" follows the system language at launch and stays with it
@@ -133,6 +134,20 @@ export interface FileView {
   size: number;
   truncated: boolean;
   binary: boolean;
+}
+
+export interface GoalPackage {
+  mode: string;
+  source: string;
+}
+
+/**
+ * GoalStatus reports which goal implementation runs. An installed goal
+ * package replaces the built-in standing goal only when the user picks it.
+ */
+export interface GoalStatus {
+  mode: string;
+  installed: GoalPackage[];
 }
 
 export interface GuardPackage {
@@ -266,6 +281,7 @@ export interface Preferences {
   guardForce?: boolean;
   piConfigHash?: string;
   planMode?: string;
+  goalMode?: string;
   sandbox?: boolean;
 }
 
@@ -402,6 +418,7 @@ export interface Settings {
   sandbox: boolean;
   piConfigHash?: string;
   planMode?: string;
+  goalMode?: string;
 }
 
 /** Snapshot is the configuration shown in the page. */

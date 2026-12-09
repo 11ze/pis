@@ -1,5 +1,15 @@
 import * as Dialog from "@/components/ui/dialog-compat";
-import { Check, Clipboard, FolderOpen, Info, RefreshCw, Search, X } from "lucide-react";
+import {
+  Check,
+  Clipboard,
+  ExternalLink,
+  FolderOpen,
+  Info,
+  RefreshCw,
+  Search,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "../lib/toast";
 
@@ -15,6 +25,7 @@ import { FormSection } from "./ui/form-section";
 import { PiConfigPanel, type PiConfigSection } from "./PiConfigDialog";
 import { SectionLabel } from "./ui/section-label";
 import { Select } from "./ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 const CODE_FONT_SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 const UI_SIZES = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
@@ -67,13 +78,19 @@ const SECTIONS: SettingsSection[] = [
     id: "approvals",
     group: "general",
     label: "Approvals",
-    keywords: ["Smart", "Ask all", "Allow all", "Use PiS approvals", "permissions"],
+    keywords: ["Smart", "Ask all", "Allow all", "Approval source", "cc-safety-net", "permissions"],
   },
   {
     id: "plan",
     group: "general",
     label: "Plan mode",
     keywords: ["Plan", "plannotator", "pi-plan-mode", "planning extension"],
+  },
+  {
+    id: "goal",
+    group: "general",
+    label: "Goal",
+    keywords: ["Goal", "pi-goal-x", "pi-codex-goal", "objective"],
   },
   {
     id: "sandbox",
@@ -134,6 +151,99 @@ const PALETTES: { id: Palette; name: string; note: string }[] = [
   { id: "teal", name: "Teal", note: "Cool neutrals with a deep teal accent." },
   { id: "ink", name: "Ink", note: "Neutral grays with a quiet ink accent." },
 ];
+
+/** Package documentation for a detected guard. */
+const GUARD_LINKS: Record<string, string> = {
+  "cc-safety-net": "https://github.com/kenryu42/cc-safety-net",
+  "pi-permission-system":
+    "https://github.com/gotgenes/pi-packages/tree/main/packages/pi-permission-system",
+  "@juicesharp/rpiv-permissions": "https://github.com/juicesharp/rpiv-mono",
+  "pi-sandbox": "https://github.com/carderne/pi-sandbox",
+  "pi-agent-sandbox": "https://github.com/anonx3247/pi-agent-sandbox",
+  "pi-deltabox": "https://github.com/delta-box/deltabox-lite",
+};
+
+/** Package documentation for a detected goal extension. */
+const GOAL_LINKS: Record<string, string> = {
+  "pi-goal-x": "https://github.com/tmonk/pi-goal-x",
+  "pi-codex-goal": "https://github.com/fitchmultz/pi-codex-goal",
+};
+
+/** One selectable guard implementation with its state and documentation. */
+function SourceOption({
+  title,
+  badge,
+  note,
+  selected,
+  disabled,
+  checkable = true,
+  href,
+  onSelect,
+}: {
+  title: string;
+  badge: string;
+  note: string;
+  selected: boolean;
+  disabled?: boolean;
+  checkable?: boolean;
+  href?: string;
+  onSelect?: () => void;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-2.5 rounded-lg border px-3 py-2.5",
+        selected ? "border-brand/40 bg-brand-soft" : "border-border",
+        disabled && "opacity-60",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        disabled={disabled || !checkable}
+        aria-pressed={checkable ? selected : undefined}
+        className="flex min-w-0 flex-1 items-start gap-2.5 text-left disabled:cursor-default"
+      >
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border",
+            selected
+              ? "border-brand bg-brand text-brand-fg"
+              : checkable
+                ? "border-control"
+                : "border-dashed border-control",
+          )}
+        >
+          {selected && checkable ? <Check size={9} strokeWidth={3} /> : null}
+        </span>
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className={cn("text-label font-medium", selected ? "text-brand-ink" : "text-fg")}>
+              {title}
+            </span>
+            <span className="rounded-full border border-border px-1.5 text-micro leading-4 text-faint">
+              {badge}
+            </span>
+          </span>
+          <span className="mt-0.5 block text-micro leading-4 text-faint">{note}</span>
+        </span>
+      </button>
+      {href ? (
+        <Tooltip>
+          <TooltipTrigger
+            onClick={() => void api.openExternal(href)}
+            aria-label={tr("Open documentation")}
+            className="flex size-6 shrink-0 items-center justify-center rounded-md text-faint hover:bg-surface-3 hover:text-fg"
+          >
+            <ExternalLink size={12} />
+          </TooltipTrigger>
+          <TooltipContent>{tr("Open documentation")}</TooltipContent>
+        </Tooltip>
+      ) : null}
+    </div>
+  );
+}
 
 export function SettingsDialog({
   open,
@@ -296,31 +406,7 @@ export function SettingsDialog({
     }
   };
 
-  /** One sentence for the guard state; the old two lines said it twice. */
-  const approvalsTitle = () => {
-    if (boot.settings.permissions.policy === "allow") return tr("Approvals are off");
-    if (boot.guard.active) return tr("PiS approvals are on");
-    if (approvals.length > 0) {
-      return tr("{names} decides each tool call", { names: approvals.join(", ") });
-    }
-    return tr("Approvals are off");
-  };
-  const approvalsNote = () => {
-    if (boot.settings.permissions.policy === "allow") {
-      return tr("Allow all turns built-in approvals off.");
-    }
-    if (boot.guard.active) {
-      return approvals.length > 0
-        ? tr("PiS approvals are forced on while {names} is installed; both guards ask.", {
-            names: approvals.join(", "),
-          })
-        : tr("No other guard extension is installed.");
-    }
-    if (approvals.length > 0) {
-      return tr("PiS stays out of the way. Turn Use PiS approvals on to ask as well.");
-    }
-    return tr("Turn Use PiS approvals on to ask before risky calls.");
-  };
+  const docsBase = boot.locale === "zh" ? "https://pis.modyqyw.top/zh" : "https://pis.modyqyw.top";
 
   const savePref = async (p: Parameters<typeof api.setPreferences>[0]) => {
     setBusy(true);
@@ -729,115 +815,130 @@ export function SettingsDialog({
                           "PiS can ask before a destructive command, a sensitive file, or an edit outside the project.",
                         )}
                       >
-                        <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-2/60 px-3 py-2.5">
-                          <span
-                            className={cn(
-                              "mt-1 size-1.5 shrink-0 rounded-full",
-                              boot.guard.active ? "bg-brand" : "bg-faint",
+                        <SectionLabel>{tr("Approval source")}</SectionLabel>
+                        <div className="mt-1.5 flex flex-col gap-1.5">
+                          <SourceOption
+                            title={tr("PiS built-in")}
+                            badge={boot.guard.active ? tr("Active") : tr("Off")}
+                            selected={boot.guard.active}
+                            disabled={busy}
+                            note={tr(
+                              boot.settings.permissions.policy === "ask"
+                                ? "Every tool call asks."
+                                : "Smart flags destructive commands, sensitive files, and edits outside the project. A rule check, not a sandbox.",
                             )}
+                            href={`${docsBase}/guide/approvals`}
+                            onSelect={() =>
+                              void savePref({
+                                policy:
+                                  boot.settings.permissions.policy === "allow"
+                                    ? "smart"
+                                    : boot.settings.permissions.policy,
+                                guardDisabled: false,
+                                guardForce: true,
+                              })
+                            }
                           />
-                          <div className="min-w-0">
-                            <p className="text-label font-medium text-fg">{approvalsTitle()}</p>
-                            <p className="mt-0.5 text-micro leading-4 text-faint">
-                              {approvalsNote()}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 grid grid-cols-3 gap-1.5">
-                          {(
-                            [
-                              ["smart", "Smart", "Risky calls ask first."],
-                              ["ask", "Ask all", "Every tool call asks."],
-                              ["allow", "Allow all", "No prompts; approvals off."],
-                            ] as const
-                          ).map(([value, label, note]) => {
-                            const selected = boot.settings.permissions.policy === value;
+                          {approvals.map((name) => {
+                            const asking =
+                              !boot.guard.active && boot.settings.permissions.policy !== "allow";
                             return (
-                              <button
-                                key={value}
-                                type="button"
+                              <SourceOption
+                                key={name}
+                                title={name}
+                                badge={tr("Installed")}
+                                selected={asking}
                                 disabled={busy}
-                                aria-pressed={selected}
-                                onClick={async () => {
-                                  setBusy(true);
-                                  try {
-                                    // A policy never enables the guard; the
-                                    // checkbox above does.
-                                    await api.setPreferences({
-                                      policy: value,
-                                      guardDisabled: value === "allow",
-                                      guardForce: false,
-                                    });
-                                    onReload();
-                                  } catch (err) {
-                                    toast.error(err instanceof Error ? err.message : String(err));
-                                  } finally {
-                                    setBusy(false);
-                                  }
-                                }}
-                                className={cn(
-                                  "rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-50",
-                                  selected
-                                    ? "border-brand/40 bg-brand-soft"
-                                    : "border-border hover:bg-surface-2",
-                                )}
-                              >
-                                <span
-                                  className={cn(
-                                    "flex items-center gap-1 text-label font-medium",
-                                    selected ? "text-brand-ink" : "text-fg",
-                                  )}
-                                >
-                                  {selected ? <Check size={11} /> : null}
-                                  {tr(label)}
-                                </span>
-                                <span className="mt-0.5 block text-micro leading-4 text-faint">
-                                  {tr(note)}
-                                </span>
-                              </button>
+                                note={
+                                  asking
+                                    ? tr("Decides each tool call while PiS approvals are off.")
+                                    : tr("Installed. Inactive while PiS approvals are on.")
+                                }
+                                href={GUARD_LINKS[name]}
+                                onSelect={() =>
+                                  void savePref({ guardDisabled: true, guardForce: false })
+                                }
+                              />
                             );
                           })}
+                          <SourceOption
+                            title={tr("Allow all")}
+                            badge={
+                              boot.settings.permissions.policy === "allow"
+                                ? tr("Active")
+                                : tr("Off")
+                            }
+                            selected={boot.settings.permissions.policy === "allow"}
+                            disabled={busy}
+                            note={tr("No prompts. Built-in approvals stay off.")}
+                            onSelect={() =>
+                              void savePref({
+                                policy: "allow",
+                                guardDisabled: true,
+                                guardForce: false,
+                              })
+                            }
+                          />
                         </div>
 
-                        <CheckboxField
-                          checked={boot.guard.active}
-                          disabled={busy || boot.settings.permissions.policy === "allow"}
-                          onCheckedChange={async (checked) => {
-                            setBusy(true);
-                            try {
-                              // Checked forces the guard on beside another
-                              // approval extension; unchecked turns it off.
-                              await api.setPreferences({
-                                guardDisabled: !checked,
-                                guardForce: checked,
-                              });
-                              onReload();
-                            } finally {
-                              setBusy(false);
-                            }
-                          }}
-                          className="mt-3 flex items-start gap-2 border-t border-border pt-3 text-label leading-4 text-subtle"
-                          checkboxClassName="mt-0.5"
-                          ariaLabel={tr("Use PiS approvals")}
-                        >
-                          <span>
-                            {tr("Use PiS approvals")}
-                            <span className="block text-micro text-faint">
-                              {tr(
-                                "Smart covers destructive shell commands, sensitive files, and edits outside the workspace. It is a rule check, not a sandbox.",
-                              )}
-                            </span>
-                          </span>
-                        </CheckboxField>
-                        {sandboxes.length > 0 ? (
-                          <p className="mt-1.5 text-micro leading-4 text-faint">
-                            {tr(
-                              "A sandbox is also installed ({names}). It limits reach; PiS approvals still cover destructive commands inside the project.",
-                              { names: sandboxes.join(", ") },
-                            )}
-                          </p>
+                        {boot.guard.active ? (
+                          <>
+                            <SectionLabel className="mt-3">{tr("PiS policy")}</SectionLabel>
+                            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                              {(
+                                [
+                                  ["smart", "Smart", "Risky calls ask first."],
+                                  ["ask", "Ask all", "Every tool call asks."],
+                                ] as const
+                              ).map(([value, label, note]) => {
+                                const selected = boot.settings.permissions.policy === value;
+                                return (
+                                  <button
+                                    key={value}
+                                    type="button"
+                                    disabled={busy}
+                                    aria-pressed={selected}
+                                    onClick={() =>
+                                      void savePref({
+                                        policy: value,
+                                        guardDisabled: false,
+                                        guardForce: true,
+                                      })
+                                    }
+                                    className={cn(
+                                      "rounded-lg border px-2.5 py-2 text-left transition-colors disabled:opacity-50",
+                                      selected
+                                        ? "border-brand/40 bg-brand-soft"
+                                        : "border-border hover:bg-surface-2",
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        "flex items-center gap-1 text-label font-medium",
+                                        selected ? "text-brand-ink" : "text-fg",
+                                      )}
+                                    >
+                                      {selected ? <Check size={11} /> : null}
+                                      {tr(label)}
+                                    </span>
+                                    <span className="mt-0.5 block text-micro leading-4 text-faint">
+                                      {tr(note)}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </>
                         ) : null}
+
+                        <p className="mt-2 flex items-start gap-2 text-micro leading-4 text-faint">
+                          <Info size={12} className="mt-px shrink-0" aria-hidden="true" />
+                          <span>
+                            {tr(
+                              "Selecting PiS forces its approvals on even when another guard is installed; both may ask. PiS cannot switch off an installed approval extension.",
+                            )}
+                          </span>
+                        </p>
                       </FormSection>
                     ) : null}
 
@@ -848,88 +949,148 @@ export function SettingsDialog({
                           "Planning stays read-only: one plan file, then an approval step. Choose what the Plan button runs.",
                         )}
                       >
-                        <div className="flex flex-col gap-1.5">
-                          {[
-                            {
-                              mode: "pis",
-                              label: tr("PiS built-in"),
-                              note: tr(
-                                "Read-only tools, one plan file, and an approval step. Works with every pi install.",
-                              ),
-                            },
-                            ...(boot.plan.installed ?? []).map((pkg) => ({
-                              mode: pkg.mode,
-                              label: pkg.mode === "plannotator" ? "Plannotator" : "pi-plan-mode",
-                              note: tr("Installed · {source}", { source: pkg.source }),
-                            })),
-                          ].map((option) => {
-                            const selected = boot.plan.mode === option.mode;
+                        <SectionLabel>{tr("Plan source")}</SectionLabel>
+                        <div className="mt-1.5 flex flex-col gap-1.5">
+                          <SourceOption
+                            title={tr("PiS built-in")}
+                            badge={boot.plan.mode === "pis" ? tr("Active") : tr("Available")}
+                            selected={boot.plan.mode === "pis"}
+                            disabled={busy}
+                            note={tr(
+                              "Read-only tools, one plan file, and an approval step. Works with every pi install.",
+                            )}
+                            href={`${docsBase}/guide/approvals`}
+                            onSelect={() => void savePref({ planMode: "pis" })}
+                          />
+                          {(
+                            [
+                              [
+                                "pi-plan-mode",
+                                "pi-plan-mode",
+                                "https://github.com/narumiruna/pi-extensions",
+                              ],
+                              [
+                                "plannotator",
+                                "Plannotator",
+                                "https://github.com/backnotprop/plannotator",
+                              ],
+                            ] as const
+                          ).map(([mode, label, href]) => {
+                            const installed = (boot.plan.installed ?? []).find(
+                              (pkg) => pkg.mode === mode,
+                            );
                             return (
-                              <button
-                                key={option.mode}
-                                type="button"
-                                disabled={busy}
-                                aria-pressed={selected}
-                                onClick={async () => {
-                                  setBusy(true);
-                                  try {
-                                    await api.setPreferences({ planMode: option.mode });
-                                    onReload();
-                                  } catch (err) {
-                                    toast.error(err instanceof Error ? err.message : String(err));
-                                  } finally {
-                                    setBusy(false);
-                                  }
-                                }}
-                                className={cn(
-                                  "flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors disabled:opacity-50",
-                                  selected
-                                    ? "border-brand/40 bg-brand-soft"
-                                    : "border-border hover:bg-surface-2",
-                                )}
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(
-                                    "mt-0.5 flex size-3.5 shrink-0 items-center justify-center rounded-full border",
-                                    selected
-                                      ? "border-brand bg-brand text-brand-fg"
-                                      : "border-control",
-                                  )}
-                                >
-                                  {selected ? <Check size={9} strokeWidth={3} /> : null}
-                                </span>
-                                <span className="min-w-0">
-                                  <span
-                                    className={cn(
-                                      "block text-label font-medium",
-                                      selected ? "text-brand-ink" : "text-fg",
-                                    )}
-                                  >
-                                    {option.label}
-                                  </span>
-                                  <span className="mt-0.5 block truncate text-micro text-faint">
-                                    {option.note}
-                                  </span>
-                                </span>
-                              </button>
+                              <SourceOption
+                                key={mode}
+                                title={label}
+                                badge={installed ? tr("Installed") : tr("Not installed")}
+                                selected={boot.plan.mode === mode}
+                                disabled={busy || !installed}
+                                note={
+                                  installed
+                                    ? tr("Installed · {source}", { source: installed.source })
+                                    : tr(
+                                        "Not installed. Install the package, then reopen Settings.",
+                                      )
+                                }
+                                href={href}
+                                onSelect={() => void savePref({ planMode: mode })}
+                              />
                             );
                           })}
                         </div>
-                        {(boot.plan.installed ?? []).length === 0 ? (
-                          <p className="mt-2 text-micro leading-4 text-faint">
+                        <p className="mt-2 flex items-start gap-2 text-micro leading-4 text-faint">
+                          <Info size={12} className="mt-px shrink-0" aria-hidden="true" />
+                          <span>
                             {tr(
-                              "No planning extension found. Install pi-plan-mode or Plannotator, then reopen Settings.",
+                              "Other planning extensions stay installed and keep their own commands; the Plan button runs only the selected source.",
                             )}
-                          </p>
-                        ) : (
-                          <p className="mt-2 flex items-start gap-2 text-micro leading-4 text-faint">
-                            <Info size={12} className="mt-px shrink-0" aria-hidden="true" />
-                            {tr(
-                              "The Plan button uses only the option you select. Other extensions stay installed and keep their own commands.",
-                            )}
-                          </p>
+                          </span>
+                        </p>
+                      </FormSection>
+                    ) : null}
+
+                    {section === "goal" ? (
+                      <FormSection
+                        title={tr("Goal")}
+                        description={tr(
+                          "Keep one objective in the session. The Goal button sets or clears it and shows it above the composer.",
                         )}
+                      >
+                        {(boot.goal.installed ?? []).length > 1 ? (
+                          <p className="mb-2 flex items-start gap-2 rounded-md border border-warning/25 bg-warning/5 px-2 py-1.5 text-micro leading-4 text-warning">
+                            <TriangleAlert
+                              size={12}
+                              className="mt-px shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {tr(
+                                "Both packages declare the same tools. pi exits when both are enabled. Remove one with pi remove.",
+                              )}
+                            </span>
+                          </p>
+                        ) : null}
+                        <SectionLabel>{tr("Goal source")}</SectionLabel>
+                        <div className="mt-1.5 flex flex-col gap-1.5">
+                          <SourceOption
+                            title={tr("PiS built-in")}
+                            badge={boot.goal.mode === "pis" ? tr("Active") : tr("Available")}
+                            selected={boot.goal.mode === "pis"}
+                            disabled={busy}
+                            note={tr(
+                              "Keeps one objective in the session's system context across turns. You still drive each turn.",
+                            )}
+                            href={`${docsBase}/guide/settings`}
+                            onSelect={() => void savePref({ goalMode: "pis" })}
+                          />
+                          {(
+                            [
+                              ["pi-goal-x", "pi-goal-x", GOAL_LINKS["pi-goal-x"]],
+                              ["pi-codex-goal", "pi-codex-goal", GOAL_LINKS["pi-codex-goal"]],
+                            ] as const
+                          ).map(([mode, label, href]) => {
+                            const installed = (boot.goal.installed ?? []).find(
+                              (pkg) => pkg.mode === mode,
+                            );
+                            return (
+                              <SourceOption
+                                key={mode}
+                                title={label}
+                                badge={installed ? tr("Installed") : tr("Not installed")}
+                                selected={boot.goal.mode === mode}
+                                disabled={busy || !installed}
+                                note={
+                                  installed
+                                    ? tr("Installed · {source}. Adds autonomous goal runs.", {
+                                        source: installed.source,
+                                      })
+                                    : tr(
+                                        "Not installed. Install the package, then reopen Settings.",
+                                      )
+                                }
+                                href={href}
+                                onSelect={() => void savePref({ goalMode: mode })}
+                              />
+                            );
+                          })}
+                          <SourceOption
+                            title={tr("Off")}
+                            badge={boot.goal.mode === "off" ? tr("Active") : tr("Available")}
+                            selected={boot.goal.mode === "off"}
+                            disabled={busy}
+                            note={tr("Hide the Goal button and add no goal to the session.")}
+                            onSelect={() => void savePref({ goalMode: "off" })}
+                          />
+                        </div>
+                        <p className="mt-2 flex items-start gap-2 text-micro leading-4 text-faint">
+                          <Info size={12} className="mt-px shrink-0" aria-hidden="true" />
+                          <span>
+                            {tr(
+                              "PiS never disables or edits an installed goal package. Selecting one only changes what the Goal button runs.",
+                            )}
+                          </span>
+                        </p>
                       </FormSection>
                     ) : null}
 
@@ -940,36 +1101,58 @@ export function SettingsDialog({
                           "Confine every pi process to the project folder. A write outside it fails. Reads, credentials, and the network stay open.",
                         )}
                       >
-                        <div className="flex items-start gap-2.5 rounded-lg border border-border px-3 py-2.5">
-                          <CheckboxField
-                            checked={boot.settings.sandbox}
+                        <SectionLabel>{tr("Sandbox source")}</SectionLabel>
+                        <div className="mt-1.5 flex flex-col gap-1.5">
+                          <SourceOption
+                            title={tr("PiS sandbox")}
+                            badge={boot.settings.sandbox ? tr("Active") : tr("Off")}
+                            selected={boot.settings.sandbox}
                             disabled={busy || !boot.guard.sandboxSupported}
-                            onCheckedChange={(checked) => {
-                              if (checked) {
-                                setSandboxConfirm(true);
-                                return;
-                              }
-                              void toggleSandbox(false);
+                            note={tr(
+                              "Applies to new chats: a command can write only inside the project, pi's folders, the plan file, and temporary storage.",
+                            )}
+                            href={`${docsBase}/guide/settings`}
+                            onSelect={() => {
+                              if (!boot.settings.sandbox) setSandboxConfirm(true);
                             }}
-                            className="flex items-start gap-2.5 text-label leading-4 text-subtle"
-                            checkboxClassName="mt-0.5"
-                            ariaLabel={tr("Sandbox pi processes")}
-                          >
-                            <span>
-                              {tr("Sandbox pi processes")}
-                              <span className="block text-micro leading-4 text-faint">
-                                {tr(
-                                  "Applies to new chats. Open chats keep the boundary they started with.",
-                                )}
-                              </span>
-                            </span>
-                          </CheckboxField>
+                          />
+                          {sandboxes.map((name) => (
+                            <SourceOption
+                              key={name}
+                              title={name}
+                              badge={tr("Installed")}
+                              selected={false}
+                              checkable={false}
+                              note={tr(
+                                "Runs inside pi. PiS cannot switch it on or off; both boundaries can stay on.",
+                              )}
+                              href={GUARD_LINKS[name]}
+                            />
+                          ))}
+                          <SourceOption
+                            title={tr("No sandbox")}
+                            badge={boot.settings.sandbox ? tr("Off") : tr("Active")}
+                            selected={!boot.settings.sandbox}
+                            disabled={busy}
+                            note={tr("No write boundary. A command can write anywhere pi can.")}
+                            onSelect={() => {
+                              if (boot.settings.sandbox) void toggleSandbox(false);
+                            }}
+                          />
                         </div>
                         {!boot.guard.sandboxSupported ? (
                           <p className="mt-1.5 text-micro leading-4 text-faint">
                             {tr("The sandbox needs macOS with sandbox-exec.")}
                           </p>
                         ) : null}
+                        <p className="mt-2 flex items-start gap-2 text-micro leading-4 text-faint">
+                          <Info size={12} className="mt-px shrink-0" aria-hidden="true" />
+                          <span>
+                            {tr(
+                              "The PiS sandbox and a sandbox extension are independent; enabling one does not disable the other.",
+                            )}
+                          </span>
+                        </p>
                         <div className="mt-3">
                           <SectionLabel>{tr("A command can write in")}</SectionLabel>
                           <ul className="mt-1.5 divide-y divide-border overflow-hidden rounded-lg border border-border text-micro">
