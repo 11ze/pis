@@ -60,6 +60,8 @@ Smart checks:
 - Sensitive files, for example `.env`, SSH private keys, npm and PyPI credentials, and `auth.json`.
 - Edits or writes to files outside the workspace.
 - Extension tools whose names look like tools that change files.
+- Calls from a detected computer-control or browser-control package that change
+  the screen or a browser.
 
 Smart uses heuristics. It does not cover every command. A script interpreter can bypass the command checks, for example:
 
@@ -107,6 +109,19 @@ PiS also has its own write boundary in Settings → Sandbox. It keeps a command 
 
 Detection never disables or edits the other package. It reads pi's `settings.json` and the installed package list, and matches the package name, so a pinned version and a scoped fork are found too.
 
+### Desktop and browser packages
+
+PiS also detects computer-control and browser-control packages. These packages
+add tools that read or change a desktop or a browser.
+
+- Smart approvals ask before a call that changes the screen or a browser.
+- A read-only call, such as a window or page observation, runs without a prompt.
+- Plan mode blocks a changing call and keeps the read-only calls active.
+
+The package adds the tools. PiS adds only these guard rules. Settings lists the
+known packages and shows which one is installed. PiS cannot switch a package
+off; remove it with `pi remove`.
+
 ## Plan mode
 
 Plan mode switches the session to read-only exploration and ends only when you
@@ -121,7 +136,9 @@ To turn it on:
 
 Plan mode:
 
-- Keeps only read-only tools active and blocks `edit`, `write`, and other file edits.
+- Keeps only read-only tools active and blocks `edit`, `write`, and other file
+  edits. Read-only observation tools from a computer-control or browser-control
+  package stay active.
 - Allows exactly one writable file: the plan file, stored in PiS's own data folder.
 - Runs a shell command only when every part of it is a known read-only command.
   Pipes between read-only commands are allowed; an interpreter, a downloader, a

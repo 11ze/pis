@@ -17,7 +17,7 @@ PiS 是围绕 pi 的小型原生外壳，并提供完整的 Web UI。它通过 R
 
 V1 已完成，并针对 macOS arm64 打包验证。Release workflow 为 macOS、Windows 和 Linux 构建 amd64 与 arm64 产物。核心会话、流式 Markdown、扩展、审批、计划模式、更改、MCP 配置、工作树、会话搜索和桌面外壳均可用。
 
-当前公开版本是 **[0.0.20](https://github.com/ModyQyW/pis/releases/tag/v0.0.20)**（arm64 DMG 7.3 MB）。更新 feed 指向 `0.0.20`。Release 和更新 feed 公开。macOS 使用 ad-hoc 签名，Gatekeeper 需要一次手动放行。默认语言是英文，设置中可切换中文。
+当前公开版本是 **[0.0.24](https://github.com/ModyQyW/pis/releases/tag/v0.0.24)**。更新 feed 指向 `0.0.24`。Release 和更新 feed 公开。macOS 使用 ad-hoc 签名，Gatekeeper 需要一次手动放行。默认语言是英文，设置中可切换中文。
 
 验证证据见 [`docs-dev/testing.zh.md`](docs-dev/testing.zh.md)。项目历史见 [`docs-dev/history.zh.md`](docs-dev/history.zh.md)。
 
@@ -33,11 +33,12 @@ V1 已完成，并针对 macOS arm64 打包验证。Release workflow 为 macOS�
 - **计划模式**：只读探索和计划。常见修改类工具和 shell 命令会被阻止。它是工作流保护，不是沙箱。
 - **目标**：每个会话一个持续目标，保留在系统上下文中并显示在输入区上方。设置可选择内置目标、检测到的 `pi-goal-x` 或 `pi-codex-goal` 包，或关闭。两个包不能同时运行。
 - **更改与文件**：Git 分支和状态、逐文件统一 diff、复制 patch、逐文件还原到 HEAD 并确认、显示文件、文件列表和只读预览。
+- **电脑和浏览器控制**：检测 `@amaster.ai/pi-computer-use`、`@nredd/pi-computer-use`、`@amaster.ai/pi-browser-use`、`pi-browser-use` 和 `pi-browser-use-lite`。设置列出每个包并提供文档链接。Smart 审批在改变屏幕或浏览器的调用前询问；计划模式阻止这类调用，保持只读调用可用。
 - **pi 配置**：查看 pi 加载的默认值、自定义提供商和模型、技能、扩展、包和 MCP 服务器，并在配置变化时确认。可以修改启动默认值、兼容提供商及其模型、技能和扩展路径、包来源。设置提供分区列表和搜索；提供商和模型字段可搜索，模型弹窗按提供商过滤。只有你保存时，写入才进入 pi 自己的文件；已保存的 API 密钥不会读回。
 - **MCP 与工作树**：管理用户级和项目级 MCP 条目（添加、启用、删除；高级字段留在 `mcp.json`），以及列出、创建、打开和移除 Git 工作树。移除有未提交文件的工作树会被拒绝；强制移除需要第二次确认。
 - **会话搜索和计划**：命令面板全文搜索会话分支；Plan 和 Agents 标签读取 pi 的 todo 状态和子代理活动；`ask_user_question` 显示为内联卡片，并标出已选答案。
 - **通知和语言**：后台运行结束时发送原生通知，设置中有测试按钮，界面支持英文和中文。
-- **发布流程**：GitHub CI 覆盖 Go、前端、交叉构建和打包；版本化 Release workflow；可选签名和 notarization；mygo updater 窗口；更新来自公开 GitHub Releases。
+- **发布流程**：GitHub CI 覆盖 Go、前端、交叉构建和打包；版本化 Release workflow；可选签名和 notarization；mygo 更新窗口。设置可检查、下载并打开发布页面，还可设置检查间隔、自动下载和顶部重启按钮。更新来自公开 GitHub Releases。
 - **提供商**：应用内 pty 终端运行 `pi auth login`。应用不保存或记录凭据。自定义提供商密钥通过「pi 配置」对话框写入 pi 的 `models.json`，不会返回界面。
 - **原生外壳**：隐藏式 inset 标题栏、原生菜单、macOS 外观、运行中会话退出保护、单个小二进制。
 

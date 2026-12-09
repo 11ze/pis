@@ -2,6 +2,17 @@
 
 English | [简体中文](CHANGELOG.zh.md)
 
+## 0.0.24 (2026-12-09)
+
+- Add Settings → Computer control. It lists `@amaster.ai/pi-computer-use` and `@nredd/pi-computer-use`, shows which package is installed, and links each package to its documentation.
+- Add Settings → Browser control. It lists `@amaster.ai/pi-browser-use`, `pi-browser-use`, and `pi-browser-use-lite`. PiS warns when both `browser_` packages are installed.
+- Smart approvals ask before a computer-control or browser-control call that changes the screen or a browser. Plan mode blocks these calls and keeps the read-only calls active.
+- Rebuild Settings → Updates. It checks now, downloads an update without a restart, and opens the release page.
+- Add update options: automatic checks, a check interval from 30 minutes to 24 hours, automatic downloads, a top-bar restart button, resume the chat after a restart, and a guard that stops updates while a chat runs.
+- Show a Restart to update button in the top bar when an update is ready.
+- Add Reload pi configuration. It reads pi's files again and refreshes the detected approval, plan, goal, computer, and browser sources.
+- Add an icon and a tooltip to each skill row, and an info tip to the Skills section.
+
 ## 0.0.23 (2026-12-09)
 
 - Redesign Settings → Approvals as a list of every approval source: PiS built-in, each detected approval extension, and Allow all. Each row shows Active, Off, or Installed, selecting PiS forces it on, and an open-documentation button links to the source's page.

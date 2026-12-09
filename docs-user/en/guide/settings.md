@@ -99,10 +99,14 @@ servers. They read pi's own files and show:
 - Extension files, configured paths, and package sources.
 - MCP servers from `mcp.json`.
 
-The Defaults section shows the pi agent directory and the full paths of
-`settings.json`, `models.json`, and `mcp.json`. It also shows the project
+Every Pi configuration section shows the pi agent directory and the full paths
+of `settings.json`, `models.json`, and `mcp.json`. It also shows the project
 `.pi` paths when a project is open. Reveal pi config folder selects that
 directory in the file manager.
+
+Reload pi configuration reads pi's files again. It also refreshes the detected
+approval, plan, goal, computer, and browser sources. Use it after you install,
+remove, or edit a pi package in a terminal.
 
 The default provider and model fields are searchable. Open the dropdown and
 type; the current label is selected, so typing replaces it and filters the
@@ -217,15 +221,74 @@ The document button opens the package repository, or this page for the built-in 
 
 See [Composer](/guide/composer) for the Goal button.
 
+## Computer control
+
+PiS has no desktop tools. A pi package adds them. This section lists the known
+packages:
+
+- `@amaster.ai/pi-computer-use`
+- `@nredd/pi-computer-use`
+
+PiS shows an Installed badge when it finds a package in pi's configuration or
+its install folder. The documentation button opens the package repository.
+
+When PiS approvals are on, a tool call that changes the screen asks first. Plan
+mode blocks that call. Read-only calls, such as a window observation, run
+without a prompt and stay active in plan mode.
+
+PiS cannot switch a package off. To remove one, run `pi remove <source>` in a
+terminal. Then open Settings and click Reload pi configuration.
+
+See [Trust, approvals, and plan mode](/guide/approvals).
+
+## Browser control
+
+PiS has no browser tools. A pi package adds them. This section lists the known
+packages:
+
+- `@amaster.ai/pi-browser-use`
+- `pi-browser-use`
+- `pi-browser-use-lite`
+
+PiS applies the same approval and plan-mode rules as for computer control.
+
+`@amaster.ai/pi-browser-use` and `pi-browser-use` both use the `browser_` tool
+prefix. Do not enable both. PiS shows a warning when it finds both.
+
+See [Trust, approvals, and plan mode](/guide/approvals).
+
 ## Updates
 
-Check for updates… checks for a new version now.
+The section shows the installed version and the update state.
 
-PiS checks once a day in the background by default.
+Buttons:
+
+- Check for updates…: open the update window and check now.
+- Download update: download a new version without a restart.
+- Release page: open the GitHub Releases page in your browser.
+
+The top bar shows a Restart to update button when an update is ready. Select it
+to restart PiS into the new version.
+
+Options:
+
+- Check for updates automatically: run a background check.
+- Check every: the interval, from 30 minutes to 24 hours. The new interval
+  applies after a restart.
+- Download updates automatically: install a new version in the background. It
+  starts at the next launch.
+- Show a restart button in the top bar: show or hide the button.
+- Continue the chat after a restart: reopen the active chat after PiS starts
+  again.
+- Do not update while a chat is running: PiS does not download or restart
+  until the run stops.
 
 Updates come from public GitHub Releases. An Ed25519 key signs the update archives.
 
 The macOS build uses an ad-hoc signature. Gatekeeper can ask again after an update.
+
+A build that cannot update itself, such as a development build, shows a message.
+Use the release page to download a new version for that build.
 
 ## Diagnostics
 

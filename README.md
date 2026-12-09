@@ -25,8 +25,8 @@ V1 is implemented and packaged for macOS arm64 validation; the release workflow
 builds macOS, Windows, and Linux artifacts for both amd64 and arm64. Core sessions,
 streaming Markdown, extensions, approvals, plan mode, changes, MCP
 configuration, worktrees, session search, and the desktop shell work.
-Current public release: **[0.0.20](https://github.com/ModyQyW/pis/releases/tag/v0.0.20)**
-(arm64 DMG 7.3 MB). The update feed resolves to `0.0.20`. The release and
+Current public release: **[0.0.24](https://github.com/ModyQyW/pis/releases/tag/v0.0.24)**.
+The update feed resolves to `0.0.24`. The release and
 update feed are public. macOS is ad-hoc signed, so Gatekeeper requires a
 one-time approval. English is the default. Chinese is available in Settings.
 See [`docs-dev/testing.md`](docs-dev/testing.md) for evidence and
@@ -64,6 +64,11 @@ See [`docs-dev/testing.md`](docs-dev/testing.md) for evidence and
   shown above the composer. Settings selects the built-in goal, a detected
   `pi-goal-x` or `pi-codex-goal` package, or Off. The two packages cannot run
   together.
+- **Computer and browser control**: detect `@amaster.ai/pi-computer-use`,
+  `@nredd/pi-computer-use`, `@amaster.ai/pi-browser-use`, `pi-browser-use`,
+  and `pi-browser-use-lite`. Settings lists each package with a documentation
+  link. Smart approvals ask before a call that changes a screen or a browser;
+  plan mode blocks that call and keeps read-only calls active.
 - **Changes and files**: Git branch/status, per-file unified diff, copy patch,
   per-file revert-to-HEAD with confirmation, reveal, file list and read-only
   preview.
@@ -87,7 +92,9 @@ See [`docs-dev/testing.md`](docs-dev/testing.md) for evidence and
   switch.
 - **Release plumbing**: GitHub CI for Go/frontend/cross-build/package,
   versioned release workflow, optional signing/notarization, and the mygo
-  updater window. Updates use the public GitHub Releases feed.
+  updater window. Settings can check, download, and open the release page;
+  it also sets the check interval, automatic downloads, and a top-bar restart
+  button. Updates use the public GitHub Releases feed.
 - **Providers**: in-app pty terminal running `pi auth login`; no credential
   storage or logging by the app. Custom provider keys go to pi's `models.json`
   through the Pi configuration dialog and are never returned to the UI.

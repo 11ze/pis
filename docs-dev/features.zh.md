@@ -151,6 +151,8 @@ Markdown 按需加载。`Markdown.tsx` 配置 Streamdown 的 code、math、CJK �
 - bridge 把内置目标保存在 `pis-goal` 条目中，会话启动时恢复，提供 `/pis-goal set|clear`，并在每次运行时把目标加入系统提示词。`pis:goal` 状态把目标带到输入框。
 - 「设置 > 目标」列出内置来源、每个检测到的包和「关闭」。每行链接到对应仓库或 PiS 设置说明页。
 - 两个目标包声明了相同的工具。同时启用时 pi 无法启动。「设置 > 目标」显示警告，PiS 不会禁用包。
+- `internal/guard/surface.go` 从 pi 的 `settings.json` 和 `node_modules` 检测电脑控制与浏览器控制包。`Bootstrap` 返回两个列表。「设置 > 电脑控制」和「浏览器控制」显示每个已知包、安装状态和文档链接。两个浏览器包都使用 `browser_` 前缀；同时安装时设置会显示警告。
+- bridge 识别检测到的控制面的工具名。计划模式保留只读观察工具，阻止改变类工具。Smart 审批在改变类调用前询问。工具仍由包提供，PiS 只添加这些规则。
 
 ## 沙箱
 
@@ -246,6 +248,7 @@ pi 发送 `extension_ui_request` 记录。Go 把它们作为 `extension-ui` 事�
 - `merge` 填充缺失值，并迁移旧文件。
 - 加载失败时返回默认值并报告。下次 `Update` 写入前，把无法读取的文件保留为 `settings.json.corrupt-<timestamp>`。
 - 版本 2 增加 `sendOnEnter`；版本 1 文件保持 Enter 发送。
+- 版本 5 增加更新间隔和更新行为开关。旧文件使用默认值，而不是零值。
 - `SetPreferences` 校验范围和语言值。
 - `App.tsx` 在绘制前应用 `--code-font-size` 和 `--ui-scale`。
 - 代码区域使用 `--code-font-size`；body 使用 `--ui-scale`。
@@ -257,7 +260,17 @@ pi 发送 `extension_ui_request` 记录。Go 把它们作为 `extension-ui` 事�
 
 ## 更新与发布
 
-mygo updater 窗口使用 GitHub Releases。`scripts/release.sh` 准备版本、CHANGELOG、tag、Release workflow、资产检查和发布。
+mygo 更新插件使用 GitHub Releases。`main.go` 使用保存的检查间隔启动插件，因此修改间隔后需重启生效。`internal/app/updates.go` 读取插件状态，供设置和顶栏使用。
+
+- 「设置 > 更新」显示当前版本、最近的更新状态和三个操作：打开更新窗口、下载新版本但不重启、打开发布页面。
+- `DownloadUpdate` 调用 `mygo.Updater.Check` 和 `Install`。服务保存已下载的版本，页面可以显示版本号。
+- 更新就绪且设置开启时，顶栏显示「重启并更新」按钮。按钮调用 `mygo.App.Relaunch`。
+- 更新开关分两处保存。自动检查和自动下载保存在插件的 `updater.json`；间隔、按钮、继续对话和运行保护保存在 PiS 设置。
+- 开启 `BlockUpdateWhileRunning` 时，有会话运行期间 PiS 拒绝检查、下载和重启。插件窗口是另一条路径。
+- `ResumeAfterUpdate` 控制启动时是否恢复上次对话。关闭后，任何重启都不会重新打开对话。
+- 无法自行更新的构建返回提示，并指发布页面。
+
+`scripts/release.sh` 准备版本、CHANGELOG、tag、Release workflow、资产检查和发布。
 
 Release notes 就是对应的 CHANGELOG 小节。脚本把它提取到临时文件，供 `gh release edit` 使用。
 

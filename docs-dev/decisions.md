@@ -504,3 +504,34 @@ from the model or the network.
 **Alternatives.** Docker per session (heavy, needs a daemon, and re-plumbs
 credentials); App Sandbox entitlements (breaks arbitrary user projects);
 rules only (rejected: the bypass already documented in ADR-010).
+
+---
+
+## ADR-022 — Guard installed desktop and browser packages
+
+**Context.** Users asked for computer and browser control. Five packages
+already provide it for pi: `@amaster.ai/pi-computer-use`,
+`@nredd/pi-computer-use`, `@amaster.ai/pi-browser-use`, `pi-browser-use`, and
+`pi-browser-use-lite`. PiS has no desktop or browser tools of its own. A native
+implementation would add accessibility permissions, platform helpers, and a
+second tool surface to maintain.
+
+**Decision.** PiS detects the known packages and leaves the tools to them.
+`internal/guard/surface.go` reads pi's `settings.json` files and the installed
+`node_modules` folders, and returns the packages in two lists. The bridge
+recognizes their tool names. In plan mode it keeps the read-only observation
+tools active and blocks the changing tools. Smart approvals ask before a
+changing call. Settings lists each known package, its install state, and a
+documentation link. PiS does not install, remove, or switch off a package.
+
+**Consequences.** The guard works with any of the packages, and PiS gains no
+permission prompts of its own. The tool names come from the packages, so an
+upstream rename needs a bridge update. Two browser packages share the
+`browser_` prefix, and Settings warns when both are installed. The name check
+is a heuristic, not a contract.
+
+**Alternatives.** Ship native desktop and browser tools (rejected: a second
+large surface and its permissions); detect the packages and only show them
+(rejected: the tools would stay outside plan mode and smart approvals); block
+every surface call in plan mode (rejected: an agent must still observe the
+screen or the page to plan).

@@ -99,7 +99,7 @@ Search matches section labels and setting keywords in the current language and o
 
 `Select` wraps Base UI Select; `Combobox` wraps Base UI Combobox with filtering and an optional popup side rail. The provider and model defaults use `Combobox`. The model list is scoped to one provider. When the provider is Automatic, the model popup shows a provider rail and the reader selects one provider to filter the list. Opening a combobox selects its current label, so typing filters the list instead of appending to the value. The session model picker has its own search field.
 
-The Skills section puts Add skill path above the list, filters skills as you type, and links to skills.sh. The Extensions section puts the extension path and package forms above their lists. The MCP section links to pi's MCP documentation.
+The Skills section puts Add skill path above the list, filters skills as you type, and links to skills.sh. A skill row shows a Sparkles icon with a tooltip that explains a skill, and the section title has an info tip. The Extensions section puts the extension path and package forms above their lists. The MCP section links to pi's MCP documentation.
 
 Native selects and checkboxes are not used. `Checkbox` wraps Base UI Checkbox and is disabled explicitly inside busy fieldsets.
 
@@ -154,8 +154,10 @@ Tests: `internal/trust/trust_test.go`.
 - The bridge keeps the built-in goal in a `pis-goal` entry. It restores the entry on session start. It provides `/pis-goal set|clear` and adds the objective to the system prompt on each run. The `pis:goal` status carries the objective to the composer.
 - Settings → Goal lists the built-in source, each detected package, and Off. Each row links to its repository or the PiS settings page.
 - The two goal packages declare the same tools. pi exits when both are enabled. Settings → Goal shows a warning. PiS does not disable a package.
+- `internal/guard/surface.go` detects computer-control and browser-control packages in pi's `settings.json` files and in `node_modules`. `Bootstrap` sends two lists. Settings → Computer control and Browser control show each known package, its install state, and a documentation link. Two browser packages use the `browser_` prefix, and Settings warns when both are installed.
+- The bridge recognizes the tool names of the detected surfaces. In plan mode it keeps the read-only observation tools active and blocks the changing tools. Smart approvals ask before a changing surface call. The package still owns the tools; PiS only adds these rules.
 
-Tests: `internal/bridge/bridge.test.ts`.
+Tests: `internal/bridge/bridge.test.ts`, `internal/guard/surface_test.go`.
 
 ## Sandbox
 
@@ -249,6 +251,7 @@ Tests: `internal/sessions/sessions_test.go`.
 - `merge` fills missing values and migrates old files.
 - A load error returns defaults and is reported. The next `Update` preserves the unreadable file as `settings.json.corrupt-<timestamp>` before writing.
 - Version 2 adds `sendOnEnter`; a version 1 file keeps Enter as the send key.
+- Version 5 adds the update interval and the update behavior switches. An older file gets the defaults, not zero values.
 - `SetPreferences` validates ranges and language values.
 - `App.tsx` applies `--code-font-size` and `--ui-scale` before paint.
 - Code surfaces use `--code-font-size`; the body uses `--ui-scale`.
@@ -260,7 +263,17 @@ Tests: `internal/settings/settings_test.go`, `frontend/src/lib/i18n.test.ts`.
 
 ## Updates and release
 
-The mygo updater window uses GitHub Releases. `scripts/release.sh` prepares the version, CHANGELOG, tag, release workflow, asset verification, and publication.
+The mygo updater plugin uses GitHub Releases. `main.go` starts it with the saved check interval, so a changed interval applies at the next launch. `internal/app/updates.go` reads the plugin state for Settings and the top bar.
+
+- Settings → Updates shows the current version, the last state, and three actions: open the update window, download a version without a restart, and open the release page.
+- `DownloadUpdate` calls `mygo.Updater.Check` and `Install`. The staged version is kept in the service so the page can name it.
+- The top-bar Restart to update button appears when an update is ready and the setting is on. It calls `mygo.App.Relaunch`.
+- The update switches live in two places. Automatic checks and automatic downloads stay in the plugin's `updater.json`; the interval, button, resume, and run guard are PiS settings.
+- `BlockUpdateWhileRunning` makes PiS refuse a check, a download, and a restart while a session runs. The plugin window is a separate path.
+- `ResumeAfterUpdate` gates the launch restore of the last chat. With it off, PiS does not reopen the chat after any restart.
+- A build without updates returns a message that names the release page.
+
+`scripts/release.sh` prepares the version, CHANGELOG, tag, release workflow, asset verification, and publication.
 
 Release notes are the matching CHANGELOG section. The script extracts it to a temporary file for `gh release edit`.
 
